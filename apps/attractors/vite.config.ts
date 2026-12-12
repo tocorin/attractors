@@ -11,6 +11,7 @@ export default defineConfig({
   },
   base: '/attractors/',
   build: {
-    outDir: 'dist'
+    outDir: '../../dist',
+    emptyOutDir: true
   }
 });

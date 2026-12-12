@@ -1,0 +1,19 @@
+{
+  "name": "@taco/vis-commons",
+  "version": "0.1.0",
+  "description": "Generic three.js visualization engine: canvas, particle renderers, settings store, control panels",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "license": "MIT",
+  "peerDependencies": {
+    "katex": "^0.19.1",
+    "react": "^19.2.6",
+    "react-dom": "^19.2.6",
+    "three": "^0.184.0",
+    "zustand": "^5.1.0"
+  }
+}
