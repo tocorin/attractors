@@ -29,8 +29,10 @@
 - particle rendering lives in packages/commons/src/particles.ts behind the ParticleRenderer strategy (sprites, spheres, points)
 - all settings live in the store created by createSettingsStore (packages/commons/src/store.ts); the store instance is created by the app and passed to components via props; Canvas subscribes for rebuilds and reads getState() inside the animation loop; setSystem applies the system's view to the camera pose
 - adding a new attractor = module file (with info block) + registerX(modules) in attractors/index.ts + a label in the LABELS map there (the Controls select is rendered from the registry)
+- procedural music engine lives in apps/attractors/src/music/ (UI: MusicPanel.tsx rendered from App.tsx; pure logic: prng.ts, theory.ts, generator.ts; Web Audio: synth.ts, scheduler.ts, offline.ts, wav.ts); it is self-contained in the app workspace and independent of the attractor engine
 
 ## Project notes
 - dist/ is rebuilt with `npm run build` from the repo root (proxies to the app workspace); base is '/attractors/' (required for GitHub Pages — do not remove the prefix)
 - pushing to main triggers .github/workflows/deploy.yaml, publishing dist/ to https://tocorin.github.io/attractors/
 - docker-compose.yml serves dist/ via nginx on port 7080 at the root path (without the /attractors/ prefix)
+- unit tests for pure logic run with `npm test` (Node 22 built-in test runner + `--experimental-strip-types`, no extra test dependencies)

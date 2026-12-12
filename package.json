@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "npm run dev -w @taco/attractors-app",
     "build": "npm run build -w @taco/attractors-app",
-    "preview": "npm run preview -w @taco/attractors-app"
+    "preview": "npm run preview -w @taco/attractors-app",
+    "test": "npm run test -w @taco/attractors-app"
   }
 }
