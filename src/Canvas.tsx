@@ -12,7 +12,7 @@ import { getSystemConfig, getDefaultParams } from './attractors';
 import { createParticleRenderer } from './particles';
 import { useSettingsStore } from './store';
 
-function createTrajectoryLine(points: c3d[], color: string): THREE.Line {
+function createTrajectoryLine(points: c3d[], color: string, opacity: number): THREE.Line {
     const geometry = new THREE.BufferGeometry();
     const positions = new Float32Array(points.length * 3);
 
@@ -28,7 +28,7 @@ function createTrajectoryLine(points: c3d[], color: string): THREE.Line {
         color,
         linewidth: 2,
         transparent: true,
-        opacity: 0.1
+        opacity
     });
 
     return new THREE.Line(geometry, material);
@@ -56,16 +56,17 @@ export default function Canvas() {
         container.appendChild(renderer.domElement);
 
         // Постобработка для профиля 'sprites': свечение ярких областей
+        const initialVisual = useSettingsStore.getState().visualSettings;
         const composer = new EffectComposer(renderer);
         composer.addPass(new RenderPass(scene, camera));
-        const afterimagePass = new AfterimagePass(0.9);
+        const afterimagePass = new AfterimagePass(initialVisual.trail.trailDamp);
         afterimagePass.enabled = useSettingsStore.getState().visualProfile === 'trail';
         composer.addPass(afterimagePass);
         const bloomPass = new UnrealBloomPass(
             new THREE.Vector2(window.innerWidth, window.innerHeight),
-            1.2,  // strength
-            0.4,  // radius
-            0.5   // threshold
+            initialVisual.sprites.bloomStrength,
+            initialVisual.sprites.bloomRadius,
+            initialVisual.sprites.bloomThreshold
         );
         composer.addPass(bloomPass);
         composer.addPass(new OutputPass());
@@ -169,8 +170,15 @@ export default function Canvas() {
         };
 
         const rebuildParticles = () => {
-            const { particleCount, particleSize, colors } = useSettingsStore.getState();
-            particleRenderer.rebuild(trajectories, { particleCount, particleSize, colors });
+            const { particleCount, particleSize, colors, visualSettings } = useSettingsStore.getState();
+            particleRenderer.rebuild(trajectories, {
+                particleCount,
+                particleSize,
+                colors,
+                spriteScale: visualSettings.sprites.spriteScale,
+                sphereBaseSize: visualSettings.spheres.sphereBaseSize,
+                emissiveIntensity: visualSettings.spheres.emissiveIntensity,
+            });
         };
 
         const buildTrajectories = (systemName: string, paramValues: SystemParameters) => {
@@ -198,7 +206,7 @@ export default function Canvas() {
 
                 trajectories.push({ points, color, initial: ic });
 
-                const line = createTrajectoryLine(points, color);
+                const line = createTrajectoryLine(points, color, useSettingsStore.getState().visualSettings.common.lineOpacity);
                 line.visible = useSettingsStore.getState().showTrajectories;
                 scene.add(line);
                 trajectoryMeshes.push(line);
@@ -271,6 +279,30 @@ export default function Canvas() {
                 applyColors(state.colors);
             }
         });
+        // Настройки визуализации: bloom/damp/прозрачность — живое обновление,
+        // параметры частиц — пересоздание частиц без перестроения траекторий
+        const unsubscribeVisualSettings = useSettingsStore.subscribe((state, prevState) => {
+            if (state.visualSettings === prevState.visualSettings) {
+                return;
+            }
+            const vs = state.visualSettings;
+            bloomPass.strength = vs.sprites.bloomStrength;
+            bloomPass.radius = vs.sprites.bloomRadius;
+            bloomPass.threshold = vs.sprites.bloomThreshold;
+            afterimagePass.damp = vs.trail.trailDamp;
+            if (vs.common.lineOpacity !== prevState.visualSettings.common.lineOpacity) {
+                trajectoryMeshes.forEach(mesh => {
+                    (mesh.material as THREE.LineBasicMaterial).opacity = vs.common.lineOpacity;
+                });
+            }
+            if (
+                vs.sprites.spriteScale !== prevState.visualSettings.sprites.spriteScale ||
+                vs.spheres.sphereBaseSize !== prevState.visualSettings.spheres.sphereBaseSize ||
+                vs.spheres.emissiveIntensity !== prevState.visualSettings.spheres.emissiveIntensity
+            ) {
+                rebuildParticles();
+            }
+        });
 
         // Цикл рендеринга
         function animate() {
@@ -323,6 +355,7 @@ export default function Canvas() {
             unsubscribeAxes();
             unsubscribeParticleSize();
             unsubscribeColors();
+            unsubscribeVisualSettings();
             controls.dispose();
             afterimagePass.dispose();
             composer.dispose();

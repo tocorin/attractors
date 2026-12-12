@@ -6,6 +6,33 @@ export type GridPlane = 'xy' | 'yz' | 'xz';
 
 export type VisualProfile = 'sprites' | 'spheres' | 'points' | 'trail';
 
+export interface SpriteVisualSettings {
+    spriteScale: number;
+    bloomStrength: number;
+    bloomRadius: number;
+    bloomThreshold: number;
+}
+
+export interface SphereVisualSettings {
+    sphereBaseSize: number;
+    emissiveIntensity: number;
+}
+
+export interface TrailVisualSettings {
+    trailDamp: number;
+}
+
+export interface CommonVisualSettings {
+    lineOpacity: number;
+}
+
+export interface VisualSettings {
+    sprites: SpriteVisualSettings;
+    spheres: SphereVisualSettings;
+    trail: TrailVisualSettings;
+    common: CommonVisualSettings;
+}
+
 interface SettingsState {
     system: string;
     params: SystemParameters;
@@ -22,6 +49,7 @@ interface SettingsState {
     visualProfile: VisualProfile;
     showTrajectories: boolean;
     showAxes: boolean;
+    visualSettings: VisualSettings;
     setSystem: (system: string) => void;
     setParam: (key: string, value: number) => void;
     setOrigin: (origin: c3d) => void;
@@ -29,6 +57,11 @@ interface SettingsState {
     removeColor: (index: number) => void;
     setColor: (index: number, color: string) => void;
     setVisualProfile: (profile: VisualProfile) => void;
+    setVisualSetting: <K extends keyof VisualSettings>(
+        group: K,
+        key: keyof VisualSettings[K],
+        value: number,
+    ) => void;
     setShowTrajectories: (visible: boolean) => void;
     setShowAxes: (visible: boolean) => void;
     toggleGrid: (plane: GridPlane) => void;
@@ -51,6 +84,26 @@ const DEFAULT_COLORS = [
     "#aa00ff", "#ff00aa", "#00ffff", "#ffff00",
 ];
 
+// Значения, ранее захардкоженные в Canvas/particles
+const DEFAULT_VISUAL_SETTINGS: VisualSettings = {
+    sprites: {
+        spriteScale: 4,
+        bloomStrength: 1.2,
+        bloomRadius: 0.4,
+        bloomThreshold: 0.5,
+    },
+    spheres: {
+        sphereBaseSize: 0.35,
+        emissiveIntensity: 0.2,
+    },
+    trail: {
+        trailDamp: 0.9,
+    },
+    common: {
+        lineOpacity: 0.1,
+    },
+};
+
 export const useSettingsStore = create<SettingsState>((set) => ({
     system: DEFAULT_SYSTEM,
     params: getDefaultParams(DEFAULT_SYSTEM),
@@ -67,6 +120,7 @@ export const useSettingsStore = create<SettingsState>((set) => ({
     visualProfile: "sprites",
     showTrajectories: true,
     showAxes: true,
+    visualSettings: DEFAULT_VISUAL_SETTINGS,
     setSystem: (system) => set({
         system,
         params: getDefaultParams(system),
@@ -93,6 +147,13 @@ export const useSettingsStore = create<SettingsState>((set) => ({
             colors: state.colors.map((c, i) => (i === index ? color : c)),
         })),
     setVisualProfile: (profile) => set({ visualProfile: profile }),
+    setVisualSetting: (group, key, value) =>
+        set((state) => ({
+            visualSettings: {
+                ...state.visualSettings,
+                [group]: { ...state.visualSettings[group], [key]: value },
+            },
+        })),
     setShowTrajectories: (visible) => set({ showTrajectories: visible }),
     setShowAxes: (visible) => set({ showAxes: visible }),
     toggleGrid: (plane) =>

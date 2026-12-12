@@ -59,6 +59,42 @@ export default function Controls() {
     const setShowTrajectories = useSettingsStore((state) => state.setShowTrajectories);
     const showAxes = useSettingsStore((state) => state.showAxes);
     const setShowAxes = useSettingsStore((state) => state.setShowAxes);
+    const visualSettings = useSettingsStore((state) => state.visualSettings);
+    const setVisualSetting = useSettingsStore((state) => state.setVisualSetting);
+
+    const slider = (
+        id: string,
+        label: string,
+        group: "sprites" | "spheres" | "trail" | "common",
+        key: string,
+        value: number,
+        min: number,
+        max: number,
+        step: number,
+        format?: (v: number) => string,
+    ) => (
+        <div className="control-row" key={id}>
+            <label htmlFor={id}>{label}</label>
+            <div className="slider-row">
+                <input
+                    type="range"
+                    id={id}
+                    min={min}
+                    max={max}
+                    step={step}
+                    value={value}
+                    onChange={(e) =>
+                        setVisualSetting(
+                            group,
+                            key as never,
+                            parseFloat(e.target.value),
+                        )
+                    }
+                />
+                <span className="value-badge">{format ? format(value) : value}</span>
+            </div>
+        </div>
+    );
 
     const updateOriginAxis = (axis: 0 | 1 | 2, value: number) => {
         const next: c3d = [...origin];
@@ -207,19 +243,6 @@ export default function Controls() {
 
             <section>
               <h4>Вид</h4>
-              <div className="control-row">
-                <label htmlFor="visual-profile">Профиль визуализации</label>
-                <select
-                  id="visual-profile"
-                  value={visualProfile}
-                  onChange={(e) => setVisualProfile(e.target.value as VisualProfile)}
-                >
-                  <option value="sprites">Спрайты + свечение</option>
-                  <option value="spheres">Шары</option>
-                  <option value="points">Точки (шейдер)</option>
-                  <option value="trail">Шлейфы (кометный след)</option>
-                </select>
-              </div>
               <div className="checkbox-row">
                 <label>
                   <input
@@ -288,6 +311,68 @@ export default function Controls() {
                 </div>
               </div>
             </section>
+
+            <CollapsibleSection title="Детали визуализации" ariaLabel="детали визуализации" defaultCollapsed>
+              <div className="control-row">
+                <label htmlFor="visual-profile">Профиль визуализации</label>
+                <select
+                  id="visual-profile"
+                  value={visualProfile}
+                  onChange={(e) => setVisualProfile(e.target.value as VisualProfile)}
+                >
+                  <option value="sprites">Спрайты + свечение</option>
+                  <option value="spheres">Шары</option>
+                  <option value="points">Точки (шейдер)</option>
+                  <option value="trail">Шлейфы (кометный след)</option>
+                </select>
+              </div>
+              {slider(
+                "line-opacity", "Прозрачность линий", "common", "lineOpacity",
+                visualSettings.common.lineOpacity, 0, 1, 0.05,
+                (v) => v.toFixed(2),
+              )}
+              {visualProfile === "sprites" && (
+                <>
+                  {slider(
+                    "sprite-scale", "Масштаб спрайтов", "sprites", "spriteScale",
+                    visualSettings.sprites.spriteScale, 1, 10, 0.5,
+                  )}
+                  {slider(
+                    "bloom-strength", "Bloom: сила", "sprites", "bloomStrength",
+                    visualSettings.sprites.bloomStrength, 0, 3, 0.1,
+                  )}
+                  {slider(
+                    "bloom-radius", "Bloom: радиус", "sprites", "bloomRadius",
+                    visualSettings.sprites.bloomRadius, 0, 1, 0.05,
+                  )}
+                  {slider(
+                    "bloom-threshold", "Bloom: порог", "sprites", "bloomThreshold",
+                    visualSettings.sprites.bloomThreshold, 0, 1, 0.05,
+                  )}
+                </>
+              )}
+              {visualProfile === "spheres" && (
+                <>
+                  {slider(
+                    "sphere-base-size", "Базовый размер шаров", "spheres", "sphereBaseSize",
+                    visualSettings.spheres.sphereBaseSize, 0.1, 1, 0.05,
+                    (v) => v.toFixed(2),
+                  )}
+                  {slider(
+                    "emissive-intensity", "Свечение шаров", "spheres", "emissiveIntensity",
+                    visualSettings.spheres.emissiveIntensity, 0, 1, 0.05,
+                    (v) => v.toFixed(2),
+                  )}
+                </>
+              )}
+              {visualProfile === "trail" && (
+                slider(
+                    "trail-damp", "Затухание шлейфа", "trail", "trailDamp",
+                    visualSettings.trail.trailDamp, 0.5, 0.99, 0.01,
+                    (v) => v.toFixed(2),
+                )
+              )}
+            </CollapsibleSection>
 
             <CollapsibleSection title="Цвета" ariaLabel="цвета" defaultCollapsed>
               {colors.map((color, index) => (

@@ -2,14 +2,13 @@ import * as THREE from "three";
 import type { Trajectory } from "./types";
 import type { VisualProfile } from "./store";
 
-const PARTICLE_BASE_SIZE = 0.35;
-// Масштаб спрайта относительно particleSize (квад спрайта в единицах сцены)
-const SPRITE_SCALE = 4;
-
 export interface ParticleRenderSettings {
     particleCount: number;
     particleSize: number;
     colors: string[];
+    spriteScale?: number;
+    sphereBaseSize?: number;
+    emissiveIntensity?: number;
 }
 
 export interface ParticleRenderer {
@@ -45,11 +44,13 @@ class SpriteParticleRenderer implements ParticleRenderer {
     private indices: number[] = [];
     private trajectoryIndices: number[] = [];
     private size = 1;
+    private spriteScale = 4;
 
     rebuild(trajectories: Trajectory[], settings: ParticleRenderSettings) {
         this.clearParticles();
         this.size = settings.particleSize;
-        const scale = this.size * SPRITE_SCALE;
+        this.spriteScale = settings.spriteScale ?? this.spriteScale;
+        const scale = this.size * this.spriteScale;
 
         trajectories.forEach((trajectory, idx) => {
             const color = settings.colors[idx % settings.colors.length];
@@ -78,7 +79,7 @@ class SpriteParticleRenderer implements ParticleRenderer {
 
     setSize(size: number) {
         this.size = size;
-        const scale = size * SPRITE_SCALE;
+        const scale = size * this.spriteScale;
         this.sprites.forEach(sprite => sprite.scale.set(scale, scale, 1));
     }
 
@@ -122,21 +123,25 @@ class SphereParticleRenderer implements ParticleRenderer {
     private indices: number[] = [];
     private trajectoryIndices: number[] = [];
     private size = 1;
+    private baseSize = 0.35;
+    private emissiveIntensity = 0.2;
 
     rebuild(trajectories: Trajectory[], settings: ParticleRenderSettings) {
         this.clearParticles();
         this.size = settings.particleSize;
-        const scale = this.size / PARTICLE_BASE_SIZE;
+        this.baseSize = settings.sphereBaseSize ?? this.baseSize;
+        this.emissiveIntensity = settings.emissiveIntensity ?? this.emissiveIntensity;
+        const scale = this.size / this.baseSize;
 
         trajectories.forEach((trajectory, idx) => {
             const color = settings.colors[idx % settings.colors.length];
             const { points } = trajectory;
             for (let i = 0; i < settings.particleCount; i++) {
-                const geometry = new THREE.SphereGeometry(PARTICLE_BASE_SIZE, 16, 16);
+                const geometry = new THREE.SphereGeometry(this.baseSize, 16, 16);
                 const material = new THREE.MeshStandardMaterial({
                     color,
                     emissive: color,
-                    emissiveIntensity: 0.2,
+                    emissiveIntensity: this.emissiveIntensity,
                 });
                 const mesh = new THREE.Mesh(geometry, material);
                 mesh.scale.setScalar(scale);
@@ -154,7 +159,7 @@ class SphereParticleRenderer implements ParticleRenderer {
 
     setSize(size: number) {
         this.size = size;
-        const scale = size / PARTICLE_BASE_SIZE;
+        const scale = size / this.baseSize;
         this.meshes.forEach(mesh => mesh.scale.setScalar(scale));
     }
 

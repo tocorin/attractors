@@ -51,7 +51,7 @@
 ~~t-17-collapsible section component~~
 Collapsable-логика с кликабельной шапкой уже дублируется (шапка всей панели, секция «Цвета»). Вынести переиспользуемый компонент секции (например CollapsibleSection: шапка-кнопка + тело по флагу), перевести на него существующие места; новые секции подключать через него.
 
-t-18-visual profile settings
+~~t-18-visual profile settings~~
 Параметры визуализации захардкожены: SPRITE_SCALE, градиент glow-текстуры, bloom (strength/radius/threshold), PARTICLE_BASE_SIZE, emissiveIntensity у шаров, прозрачность линий. Вынести их в настройки (стор, по возможности с контролами в панели для подбора вживую; учесть per-profile значения).
 
 t-19-workflow files refactoring
