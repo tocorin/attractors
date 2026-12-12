@@ -14,8 +14,17 @@ const thomas: df = (t, state, parameters) => {
 export function registerThomas(modules: System[]) {
     const system: System = {
         name: "thomas",
+        info: {
+            title: "Аттрактор Томаса",
+            description: "Симметричная система с циклически переставленной нелинейностью (аттрактор Томаса–Рёсслера). При b ≈ 0.208 формирует сложную бесформенную хаотическую структуру, заполняющую пространство.",
+            equations: String.raw`\begin{aligned}
+\dot{x} &= \sin y - b x \\
+\dot{y} &= \sin z - b y \\
+\dot{z} &= \sin x - b z
+\end{aligned}`,
+        },
         parameters: [
-            { key: "b", label: "b", default: 0.208, step: 0.002 },
+            { key: "b", label: "b", default: 0.208, step: 0.002, description: "Коэффициент диссипации (затухания); при b ≈ 0.208 система хаотична, при увеличении переходит к регулярным колебаниям." },
         ],
         integration: { timeSpan: 500, dt: 0.01 },
         initialConditions: [

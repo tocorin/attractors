@@ -17,11 +17,13 @@
   "author": "Abramov Arthur",
   "license": "MIT",
   "dependencies": {
+    "katex": "^0.19.1",
     "react-dom": "^19.2.6",
     "three": "^0.184.0",
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@types/katex": "^0.16.8",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@types/three": "^0.184.0",

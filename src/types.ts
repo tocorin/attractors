@@ -20,12 +20,19 @@ export interface SystemParameters {
 
 export type System = {
     name: string;
+    info: SystemInfo;
     parameters: ParameterDescriptor[];
     integration: IntegrationSettings;
     initialConditions: c3d[];
     origin: c3d;
     view: ViewSettings;
     derivative: df;
+};
+
+export type SystemInfo = {
+    title: string;
+    description: string;
+    equations: string;
 };
 
 export type ViewSettings = {
@@ -39,6 +46,7 @@ export type ParameterDescriptor = {
     default: number;
     step?: number;
     min?: number;
+    description?: string;
 };
 
 export type IntegrationSettings = {

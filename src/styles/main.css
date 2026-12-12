@@ -246,3 +246,184 @@ body {
     opacity: 0.4;
     cursor: default;
 }
+.info-widget {
+    position: fixed;
+    top: 15px;
+    right: 15px;
+    z-index: 100;
+    width: 44px;
+    height: 44px;
+}
+
+.info-trigger {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(0, 0, 0, 0.7);
+    color: rgba(255, 255, 255, 0.9);
+    cursor: pointer;
+    box-shadow: 0 0 10px 0 rgba(0, 0, 0, 0.5);
+    transition: opacity 0.2s ease, transform 0.25s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.info-trigger:hover {
+    background: rgba(30, 30, 45, 0.9);
+    border-color: rgba(255, 255, 255, 0.4);
+}
+
+.info-trigger:focus-visible {
+    outline: 1px solid rgba(255, 255, 255, 0.6);
+    outline-offset: 2px;
+}
+
+.info-widget.open .info-trigger {
+    opacity: 0;
+    transform: scale(0.4);
+    pointer-events: none;
+}
+
+.info-panel {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 340px;
+    max-height: calc(100vh - 30px);
+    display: flex;
+    flex-direction: column;
+    background: rgba(0, 0, 0, 0.85);
+    color: white;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+    box-shadow: 0 4px 20px 0 rgba(0, 0, 0, 0.5);
+    overflow: hidden;
+    transform-origin: calc(100% - 22px) 22px;
+    opacity: 0;
+    visibility: hidden;
+    transform: scale(0.15);
+    pointer-events: none;
+    transition: transform 0.28s cubic-bezier(0.34, 1.2, 0.64, 1), opacity 0.2s ease, visibility 0s linear 0.28s;
+}
+
+.info-widget.open .info-panel {
+    opacity: 1;
+    visibility: visible;
+    transform: scale(1);
+    pointer-events: auto;
+    transition-delay: 0s;
+}
+
+.info-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.info-header:focus-visible {
+    outline: 1px solid rgba(255, 255, 255, 0.6);
+    outline-offset: -2px;
+    border-radius: 4px;
+}
+
+.info-close {
+    font-size: 22px;
+    line-height: 1;
+    padding: 0 4px;
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.info-header:hover .info-close {
+    color: white;
+}
+
+.info-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 0 14px 14px;
+    overflow-y: auto;
+    font-size: 14px;
+    line-height: 1.45;
+
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+}
+
+.info-body::-webkit-scrollbar {
+    width: 8px;
+}
+
+.info-body::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.info-body::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 4px;
+}
+
+.info-body::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.35);
+}
+
+.info-description {
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.info-equations {
+    padding: 8px 4px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 6px;
+    overflow-x: auto;
+    font-size: 0.95em;
+}
+
+.info-equations .katex-display {
+    margin: 0;
+}
+
+.info-params {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.info-params li {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.info-params code {
+    font-family: monospace;
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.95);
+}
+
+.info-params span {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.75);
+}
+
+@media (max-width: 760px) {
+    .info-panel {
+        width: min(340px, calc(100vw - 30px));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .info-trigger,
+    .info-panel {
+        transition: none;
+    }
+}
