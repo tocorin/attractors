@@ -15,5 +15,5 @@
 ~~t-28-add halvorsen attractor~~
 Реализовать аттрактор Халворсена: модуль apps/attractors/src/attractors/Halvorsen.ts с производной, описанием и уравнениями, параметром a, настройками интегрирования, начальными условиями, origin и view. Зарегистрировать систему в apps/attractors/src/attractors/index.ts и добавить русскую подпись. Проверить хаотический режим при a = 1.4 и подобрать ракурс камеры.
 
-t-29-add burke-shaw attractor
+~~t-29-add burke-shaw attractor~~
 Реализовать аттрактор Берка–Шоу: модуль apps/attractors/src/attractors/BurkeShaw.ts с производной, описанием и уравнениями, параметрами s и V, настройками интегрирования, начальными условиями, origin и view. Зарегистрировать систему в apps/attractors/src/attractors/index.ts и добавить русскую подпись. Проверить форму тонкой сложенной ленты и подобрать ракурс камеры.
