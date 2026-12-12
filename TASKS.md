@@ -72,5 +72,5 @@ t-19-workflow files refactoring
 ~~t-22-guard particle count slider minimum~~
 Неактуальна (won't fix): `min="0"` у слайдера «Количество частиц» задан намеренно в t-7. Нулевое значение не ломает сцену (остаются линии траекторий, оси и сетки) и полезно как режим просмотра аттрактора без частиц.
 
-t-23-reduce trajectory rebuild cost
+~~t-23-reduce trajectory rebuild cost~~
 Разделить в `src/Canvas.tsx` перестроение траекторий (RK4 + линии) и пересоздание частиц. При изменении `particleCount` и `visualProfile` пересоздавать только частицы по уже рассчитанным точкам, без повторного интегрирования системы.

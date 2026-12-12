@@ -215,18 +215,43 @@ export default function Canvas() {
             material.dispose();
         };
 
+        const clearParticles = () => {
+            particleMeshes.forEach(disposeParticle);
+            particleMeshes.length = 0;
+            particleIndices.length = 0;
+            particleTrajectoryIndices.length = 0;
+        };
+
         const clearTrajectories = () => {
+            clearParticles();
             trajectoryMeshes.forEach(mesh => {
                 scene.remove(mesh);
                 mesh.geometry.dispose();
                 (mesh.material as THREE.Material).dispose();
             });
-            particleMeshes.forEach(disposeParticle);
             trajectories.length = 0;
             trajectoryMeshes.length = 0;
-            particleMeshes.length = 0;
-            particleIndices.length = 0;
-            particleTrajectoryIndices.length = 0;
+        };
+
+        const rebuildParticles = () => {
+            clearParticles();
+
+            const { particleCount, particleSize, visualProfile, colors } = useSettingsStore.getState();
+            trajectories.forEach((trajectory, idx) => {
+                const color = colors[idx % colors.length];
+                const { points } = trajectory;
+                for (let i = 0; i < particleCount; i++) {
+                    const particle = createMovingParticle(visualProfile, color, particleSize);
+                    const randomFrame = Math.floor(Math.random() * points.length);
+                    const point = points[randomFrame];
+                    particle.position.set(point[0], point[1], point[2]);
+
+                    scene.add(particle);
+                    particleMeshes.push(particle);
+                    particleIndices.push(randomFrame);
+                    particleTrajectoryIndices.push(idx);
+                }
+            });
         };
 
         const buildTrajectories = (systemName: string, paramValues: SystemParameters) => {
@@ -240,11 +265,8 @@ export default function Canvas() {
             const { derivative: derivativeFn, integration, initialConditions } = config;
             const { timeSpan, dt } = integration;
             const params = { ...getDefaultParams(systemName), ...paramValues };
-            const particleCount = useSettingsStore.getState().particleCount;
-            const particleSize = useSettingsStore.getState().particleSize;
             const origin = useSettingsStore.getState().origin;
             const colors = useSettingsStore.getState().colors;
-            const profile = useSettingsStore.getState().visualProfile;
 
             initialConditions.forEach((ic, idx) => {
                 const rawPoints = rk4(derivativeFn, ic, [0, timeSpan], dt, params);
@@ -260,19 +282,9 @@ export default function Canvas() {
                 const line = createTrajectoryLine(points, color);
                 scene.add(line);
                 trajectoryMeshes.push(line);
-
-                for (let i = 0; i < particleCount; i++) {
-                    const particle = createMovingParticle(profile, color, particleSize);
-                    const randomFrame = Math.floor(Math.random() * points.length);
-                    const point = points[randomFrame];
-                    particle.position.set(point[0], point[1], point[2]);
-
-                    scene.add(particle);
-                    particleMeshes.push(particle);
-                    particleIndices.push(randomFrame);
-                    particleTrajectoryIndices.push(idx);
-                }
             });
+
+            rebuildParticles();
         };
 
         // Ракурс применяется только при смене системы, не при изменении параметров
@@ -298,11 +310,14 @@ export default function Canvas() {
             if (
                 state.system !== prevState.system ||
                 state.params !== prevState.params ||
-                state.particleCount !== prevState.particleCount ||
-                state.origin !== prevState.origin ||
-                state.visualProfile !== prevState.visualProfile
+                state.origin !== prevState.origin
             ) {
                 buildTrajectories(state.system, state.params);
+            } else if (
+                state.particleCount !== prevState.particleCount ||
+                state.visualProfile !== prevState.visualProfile
+            ) {
+                rebuildParticles();
             }
         });
         const unsubscribeParticleSize = useSettingsStore.subscribe((state, prevState) => {
