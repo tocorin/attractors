@@ -4,7 +4,7 @@ import { getDefaultParams, getSystemConfig } from './attractors';
 
 export type GridPlane = 'xy' | 'yz' | 'xz';
 
-export type VisualProfile = 'sprites' | 'spheres' | 'points';
+export type VisualProfile = 'sprites' | 'spheres' | 'points' | 'trail';
 
 interface SettingsState {
     system: string;

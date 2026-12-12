@@ -33,7 +33,7 @@
 ~~t-11-visual profiles with sprite particles and bloom~~
 Частицы сейчас — разноцветные шары (MeshStandardMaterial). Заложить профили визуализации: visualProfile в сторе ('sprites' | 'spheres'), переключатель в панели (секция «Вид»). 'sprites': спрайты с радиальным градиентом, AdditiveBlending, без depthWrite + постобработка UnrealBloomPass (EffectComposer: RenderPass → Bloom → OutputPass). 'spheres': текущие меши, рендер без постобработки. Дефолт — 'sprites'. Смена профиля пересоздаёт частицы; рендер-цикл ветвится по профилю.
 
-t-12-trail profile via afterimage
+~~t-12-trail profile via afterimage~~
 Профиль визуализации со шлейфами: AfterimagePass с затуханием поверх рендера — частицы оставляют кометный след. Подобрать damp (при необходимости вынести в настройку), проверить, что сетка/оси не размываются.
 
 ~~t-13-points-based particles~~

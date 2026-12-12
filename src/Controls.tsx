@@ -217,6 +217,7 @@ export default function Controls() {
                   <option value="sprites">Спрайты + свечение</option>
                   <option value="spheres">Шары</option>
                   <option value="points">Точки (шейдер)</option>
+                  <option value="trail">Шлейфы (кометный след)</option>
                 </select>
               </div>
               <div className="checkbox-row">

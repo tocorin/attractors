@@ -5,6 +5,7 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+import { AfterimagePass } from "three/addons/postprocessing/AfterimagePass.js";
 import type { c3d, Trajectory, SystemParameters } from './types';
 import { rk4 } from './attractors';
 import { getSystemConfig, getDefaultParams } from './attractors';
@@ -57,6 +58,9 @@ export default function Canvas() {
         // Постобработка для профиля 'sprites': свечение ярких областей
         const composer = new EffectComposer(renderer);
         composer.addPass(new RenderPass(scene, camera));
+        const afterimagePass = new AfterimagePass(0.9);
+        afterimagePass.enabled = useSettingsStore.getState().visualProfile === 'trail';
+        composer.addPass(afterimagePass);
         const bloomPass = new UnrealBloomPass(
             new THREE.Vector2(window.innerWidth, window.innerHeight),
             1.2,  // strength
@@ -87,13 +91,17 @@ export default function Canvas() {
         controls.addEventListener('change', syncCameraPose);
 
         // Оси координат
+        const OVERLAY_LAYER = 1;
+        camera.layers.enable(OVERLAY_LAYER);
         const axesHelper = new THREE.AxesHelper(30);
+        axesHelper.layers.set(OVERLAY_LAYER);
         axesHelper.visible = useSettingsStore.getState().showAxes;
         scene.add(axesHelper);
 
         // Гриды по плоскостям XY, YZ, XZ (серый, прозрачность 75%)
         const createGrid = (size: number, divisions: number) => {
             const grid = new THREE.GridHelper(size, divisions, 0x808080, 0x808080);
+            grid.layers.set(OVERLAY_LAYER);
             (grid.material as THREE.Material).transparent = true;
             (grid.material as THREE.Material).opacity = 0.25;
             return grid;
@@ -220,6 +228,7 @@ export default function Canvas() {
                 applyView(state.system);
             }
             if (state.visualProfile !== prevState.visualProfile) {
+                afterimagePass.enabled = state.visualProfile === 'trail';
                 scene.remove(particleRenderer.object);
                 particleRenderer.dispose();
                 particleRenderer = createParticleRenderer(state.visualProfile);
@@ -273,6 +282,20 @@ export default function Canvas() {
             controls.update();
             if (state.visualProfile === 'sprites') {
                 composer.render();
+            } else if (state.visualProfile === 'trail') {
+                camera.layers.disable(OVERLAY_LAYER);
+                composer.render();
+
+                camera.layers.set(OVERLAY_LAYER);
+                renderer.autoClear = false;
+                renderer.autoClearColor = false;
+                renderer.clearDepth();
+                renderer.render(scene, camera);
+
+                renderer.autoClearColor = true;
+                renderer.autoClear = true;
+                camera.layers.enable(0);
+                camera.layers.enable(OVERLAY_LAYER);
             } else {
                 renderer.render(scene, camera);
             }
@@ -301,6 +324,7 @@ export default function Canvas() {
             unsubscribeParticleSize();
             unsubscribeColors();
             controls.dispose();
+            afterimagePass.dispose();
             composer.dispose();
 
             particleRenderer.dispose();

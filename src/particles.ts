@@ -333,7 +333,7 @@ export function createParticleRenderer(profile: VisualProfile): ParticleRenderer
     if (profile === "sprites") {
         return new SpriteParticleRenderer();
     }
-    if (profile === "points") {
+    if (profile === "points" || profile === "trail") {
         return new PointsParticleRenderer();
     }
     return new SphereParticleRenderer();
