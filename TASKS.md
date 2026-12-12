@@ -48,7 +48,7 @@ t-14-attractor info panel with latex formula
 ~~t-16-toggle axes~~
 Оси координат (AxesHelper, длина 30) сейчас добавлены в сцену всегда. Добавить в панель переключатель показа осей: флаг в сторе, subscribe в Canvas — axesHelper.visible.
 
-t-17-collapsible section component
+~~t-17-collapsible section component~~
 Collapsable-логика с кликабельной шапкой уже дублируется (шапка всей панели, секция «Цвета»). Вынести переиспользуемый компонент секции (например CollapsibleSection: шапка-кнопка + тело по флагу), перевести на него существующие места; новые секции подключать через него.
 
 t-18-visual profile settings

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import CollapsibleSection from "./CollapsibleSection";
 import { useSettingsStore, type GridPlane, type VisualProfile } from "./store";
 import { getParameterDescriptors } from "./attractors";
 import type { c3d } from "./types";
@@ -25,10 +26,8 @@ function copyToClipboard(text: string, onDone: () => void) {
 }
 
 export default function Controls() {
-    const [collapsed, setCollapsed] = useState(false);
     const [copied, setCopied] = useState(false);
     const [originCopied, setOriginCopied] = useState(false);
-    const [colorsCollapsed, setColorsCollapsed] = useState(true);
 
     const system = useSettingsStore((state) => state.system);
     const setSystem = useSettingsStore((state) => state.setSystem);
@@ -68,21 +67,7 @@ export default function Controls() {
     };
 
     return (
-      <div id="controls">
-        <div className="panel-header">
-          <h3>🎛️ Ручки</h3>
-          <button
-            type="button"
-            className="panel-toggle"
-            onClick={() => setCollapsed((prev) => !prev)}
-            aria-label={collapsed ? "Развернуть панель" : "Свернуть панель"}
-          >
-            {collapsed ? "▸" : "▾"}
-          </button>
-        </div>
-
-        {!collapsed && (
-          <div className="panel-body">
+      <CollapsibleSection variant="panel" id="controls" title="🎛️ Ручки" ariaLabel="панель">
             <section>
               <h4>Система</h4>
               <div className="control-row">
@@ -302,52 +287,29 @@ export default function Controls() {
               </div>
             </section>
 
-            <section>
-              <div
-                className="section-header"
-                role="button"
-                tabIndex={0}
-                aria-expanded={!colorsCollapsed}
-                aria-label={colorsCollapsed ? "Развернуть цвета" : "Свернуть цвета"}
-                onClick={() => setColorsCollapsed((prev) => !prev)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    setColorsCollapsed((prev) => !prev);
-                  }
-                }}
-              >
-                <h4>Цвета</h4>
-                <span aria-hidden="true">{colorsCollapsed ? "▸" : "▾"}</span>
-              </div>
-              {!colorsCollapsed && (
-                <>
-                  {colors.map((color, index) => (
-                    <div className="color-row" key={index}>
-                      <input
-                        type="color"
-                        value={color}
-                        onChange={(e) => setColor(index, e.target.value)}
-                      />
-                      <code>{color}</code>
-                      <button
-                        type="button"
-                        onClick={() => removeColor(index)}
-                        disabled={colors.length <= 1}
-                        aria-label={`Удалить цвет ${color}`}
-                      >
-                        ×
-                      </button>
-                    </div>
-                  ))}
-                  <button type="button" className="copy-button" onClick={addColor}>
-                    Добавить цвет
+            <CollapsibleSection title="Цвета" ariaLabel="цвета" defaultCollapsed>
+              {colors.map((color, index) => (
+                <div className="color-row" key={index}>
+                  <input
+                    type="color"
+                    value={color}
+                    onChange={(e) => setColor(index, e.target.value)}
+                  />
+                  <code>{color}</code>
+                  <button
+                    type="button"
+                    onClick={() => removeColor(index)}
+                    disabled={colors.length <= 1}
+                    aria-label={`Удалить цвет ${color}`}
+                  >
+                    ×
                   </button>
-                </>
-              )}
-            </section>
-          </div>
-        )}
-      </div>
+                </div>
+              ))}
+              <button type="button" className="copy-button" onClick={addColor}>
+                Добавить цвет
+              </button>
+            </CollapsibleSection>
+      </CollapsibleSection>
     );
 }

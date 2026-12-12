@@ -58,6 +58,13 @@ body {
     align-items: center;
     justify-content: space-between;
     padding: 8px 12px;
+    cursor: pointer;
+    user-select: none;
+}
+
+#controls .panel-header:focus-visible {
+    outline: 1px solid rgba(255,255,255,0.6);
+    border-radius: 4px;
 }
 
 #controls .panel-toggle {
