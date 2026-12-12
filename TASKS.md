@@ -57,8 +57,8 @@ t-18-visual profile settings
 t-19-workflow files refactoring
 Реорганизовать файлы задач: создать папку .agents/, перенести туда TASKS.md, завести DONE.md для выполненных задач. Накопившиеся (более 10) зачёркнутые задачи из TASKS.md переносить в DONE.md; перенос — всегда отдельным коммитом. Правила расположения файлов и порядок переноса зафиксировать в AGENTS.md.
 
-t-20-fix font url paths so fonts load
+~~t-20-fix font url paths so fonts load~~
 `src/styles/fonts.css` ссылается на `assets/fonts/open-sans/OpenSans-*.ttf`, но реальные файлы лежат в `assets/fonts/` — шрифты не загружаются. Исправить пути в fonts.css с учётом контекстного пути `/attractors/` (обязателен для GitHub Pages, base в vite.config.ts не менять).
 
-t-21-copy font assets into dist build
-Шрифты из `assets/fonts` не попадают в `dist` при сборке (папки `public` нет). Обеспечить попадание шрифтов в `dist` и их корректную отдачу по пути `/attractors/` в prod (GitHub Pages и nginx из docker-compose.yml, порт 7080).
+~~t-21-copy font assets into dist build~~
+Обеспечить попадание шрифтов из `assets/fonts` в `dist` при сборке и их корректную отдачу по пути `/attractors/` на GitHub Pages. Папка `public` не нужна: при относительных путях в fonts.css Vite сам копирует `.ttf` в `dist/assets/` с хешами и префиксом base.
