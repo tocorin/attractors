@@ -12,13 +12,18 @@
 - task lifecycle: implement -> npx tsc --noEmit && npx vite build -> visual check via dev server (localhost:3000/attractors/) -> strike through in TASKS.md -> commit with refs #t-<number>
 - do not close a task without the user's confirmation unless they explicitly approved it
 - no drive-by refactoring: if a task requires structural changes beyond its scope (new types, moving responsibilities, changing the architecture), propose them first and wait for approval, or suggest a separate refactoring task
+- rejected or irrelevant proposals may be recorded in TASKS.md struck through with a "Неактуальна (won't fix)" note and a short reason
 
 ## Architecture
-- attractor modules (src/attractors/) own everything: derivative, parameter descriptors (key, label, default, step, min), integration settings (timeSpan, dt), initial conditions
-- Canvas is presentation only: no knowledge of concrete attractors or their parameters
+- attractor modules (src/attractors/) own everything: derivative, info (title, description, latex equations), parameter descriptors (key, label, default, step, min, description), integration settings (timeSpan, dt), initial conditions, origin and camera view
+- Canvas is presentation only: no knowledge of concrete attractors, their parameters, or particle internals
+- particle rendering lives in src/particles.ts behind the ParticleRenderer strategy (sprites, spheres, points); Canvas delegates particle updates to the active renderer and disposes it on profile switch
+- collapsible panel sections use CollapsibleSection (src/CollapsibleSection.tsx)
 - Controls renders parameter inputs dynamically from the descriptors of the current system
 - all settings live in the zustand store (src/store.ts); Canvas reads via useSettingsStore (subscribe for rebuilds, getState() inside the animation loop)
-- adding a new attractor = module file + registerX(modules) in attractors/index.ts + an <option> in the Controls select
+- adding a new attractor = module file (with info block) + registerX(modules) in attractors/index.ts + an <option> in the Controls select
 
 ## Project notes
-- dist/ is rebuilt with vite build and served by nginx from docker-compose.yml
+- dist/ is rebuilt with vite build; base is '/attractors/' (required for GitHub Pages — do not remove the prefix)
+- pushing to main triggers .github/workflows/deploy.yaml, publishing dist/ to https://tocorin.github.io/attractors/
+- docker-compose.yml serves dist/ via nginx on port 7080 at the root path (without the /attractors/ prefix)
