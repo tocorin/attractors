@@ -8,29 +8,8 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import type { c3d, Trajectory, SystemParameters } from './types';
 import { rk4 } from './attractors';
 import { getSystemConfig, getDefaultParams } from './attractors';
-import { useSettingsStore, type VisualProfile } from './store';
-
-const PARTICLE_BASE_SIZE = 0.35;
-// Масштаб спрайта относительно particleSize (квад спрайта в единицах сцены)
-const SPRITE_SCALE = 4;
-
-// Радиальный градиент для glow-спрайтов, общий для всех частиц
-let glowTexture: THREE.Texture | null = null;
-function getGlowTexture(): THREE.Texture {
-    if (!glowTexture) {
-        const canvas = document.createElement('canvas');
-        canvas.width = canvas.height = 64;
-        const ctx = canvas.getContext('2d')!;
-        const gradient = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-        gradient.addColorStop(0, 'rgba(255,255,255,1)');
-        gradient.addColorStop(0.35, 'rgba(255,255,255,0.5)');
-        gradient.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.fillStyle = gradient;
-        ctx.fillRect(0, 0, 64, 64);
-        glowTexture = new THREE.CanvasTexture(canvas);
-    }
-    return glowTexture;
-}
+import { createParticleRenderer } from './particles';
+import { useSettingsStore } from './store';
 
 function createTrajectoryLine(points: c3d[], color: string): THREE.Line {
     const geometry = new THREE.BufferGeometry();
@@ -52,40 +31,6 @@ function createTrajectoryLine(points: c3d[], color: string): THREE.Line {
     });
 
     return new THREE.Line(geometry, material);
-}
-
-function applyParticleScale(obj: THREE.Object3D, size: number, profile: VisualProfile) {
-    if (profile === 'sprites') {
-        obj.scale.set(size * SPRITE_SCALE, size * SPRITE_SCALE, 1);
-    } else {
-        obj.scale.setScalar(size / PARTICLE_BASE_SIZE);
-    }
-}
-
-function createMovingParticle(profile: VisualProfile, color: string, size: number): THREE.Object3D {
-    if (profile === 'sprites') {
-        const material = new THREE.SpriteMaterial({
-            map: getGlowTexture(),
-            color,
-            blending: THREE.AdditiveBlending,
-            depthWrite: false,
-            transparent: true,
-        });
-        const sprite = new THREE.Sprite(material);
-        applyParticleScale(sprite, size, profile);
-        return sprite;
-    }
-
-    const geometry = new THREE.SphereGeometry(PARTICLE_BASE_SIZE, 16, 16);
-    const material = new THREE.MeshStandardMaterial({
-        color,
-        emissive: color,
-        emissiveIntensity: 0.2
-    });
-
-    const mesh = new THREE.Mesh(geometry, material);
-    applyParticleScale(mesh, size, profile);
-    return mesh;
 }
 
 export default function Canvas() {
@@ -202,29 +147,10 @@ export default function Canvas() {
         // Симуляция
         const trajectories: Trajectory[] = [];
         const trajectoryMeshes: THREE.Line[] = [];
-        const particleMeshes: THREE.Object3D[] = [];
-        const particleIndices: number[] = [];
-        const particleTrajectoryIndices: number[] = [];
-
-        const disposeParticle = (obj: THREE.Object3D) => {
-            scene.remove(obj);
-            // у спрайтов геометрия общая (внутренняя у three) — не трогаем
-            if (obj instanceof THREE.Mesh) {
-                obj.geometry.dispose();
-            }
-            const material = (obj as THREE.Mesh | THREE.Sprite).material as THREE.Material;
-            material.dispose();
-        };
-
-        const clearParticles = () => {
-            particleMeshes.forEach(disposeParticle);
-            particleMeshes.length = 0;
-            particleIndices.length = 0;
-            particleTrajectoryIndices.length = 0;
-        };
+        let particleRenderer = createParticleRenderer(useSettingsStore.getState().visualProfile);
+        scene.add(particleRenderer.object);
 
         const clearTrajectories = () => {
-            clearParticles();
             trajectoryMeshes.forEach(mesh => {
                 scene.remove(mesh);
                 mesh.geometry.dispose();
@@ -235,24 +161,8 @@ export default function Canvas() {
         };
 
         const rebuildParticles = () => {
-            clearParticles();
-
-            const { particleCount, particleSize, visualProfile, colors } = useSettingsStore.getState();
-            trajectories.forEach((trajectory, idx) => {
-                const color = colors[idx % colors.length];
-                const { points } = trajectory;
-                for (let i = 0; i < particleCount; i++) {
-                    const particle = createMovingParticle(visualProfile, color, particleSize);
-                    const randomFrame = Math.floor(Math.random() * points.length);
-                    const point = points[randomFrame];
-                    particle.position.set(point[0], point[1], point[2]);
-
-                    scene.add(particle);
-                    particleMeshes.push(particle);
-                    particleIndices.push(randomFrame);
-                    particleTrajectoryIndices.push(idx);
-                }
-            });
+            const { particleCount, particleSize, colors } = useSettingsStore.getState();
+            particleRenderer.rebuild(trajectories, { particleCount, particleSize, colors });
         };
 
         const buildTrajectories = (systemName: string, paramValues: SystemParameters) => {
@@ -309,17 +219,19 @@ export default function Canvas() {
             if (state.system !== prevState.system) {
                 applyView(state.system);
             }
-            if (
+            if (state.visualProfile !== prevState.visualProfile) {
+                scene.remove(particleRenderer.object);
+                particleRenderer.dispose();
+                particleRenderer = createParticleRenderer(state.visualProfile);
+                scene.add(particleRenderer.object);
+                rebuildParticles();
+            } else if (
                 state.system !== prevState.system ||
                 state.params !== prevState.params ||
-                state.origin !== prevState.origin
+                state.origin !== prevState.origin ||
+                state.particleCount !== prevState.particleCount
             ) {
                 buildTrajectories(state.system, state.params);
-            } else if (
-                state.particleCount !== prevState.particleCount ||
-                state.visualProfile !== prevState.visualProfile
-            ) {
-                rebuildParticles();
             }
         });
         const unsubscribeTrajectories = useSettingsStore.subscribe((state, prevState) => {
@@ -334,8 +246,7 @@ export default function Canvas() {
         });
         const unsubscribeParticleSize = useSettingsStore.subscribe((state, prevState) => {
             if (state.particleSize !== prevState.particleSize) {
-                particleMeshes.forEach(mesh =>
-                    applyParticleScale(mesh, state.particleSize, state.visualProfile));
+                particleRenderer.setSize(state.particleSize);
             }
         });
         // Перекраска без перестроения: цвета меняются чаще, чем траектории
@@ -344,14 +255,7 @@ export default function Canvas() {
                 (mesh.material as THREE.LineBasicMaterial)
                     .color.set(colors[i % colors.length]);
             });
-            particleMeshes.forEach((mesh, p) => {
-                const tIdx = particleTrajectoryIndices[p];
-                const material = ((mesh as THREE.Mesh | THREE.Sprite).material) as THREE.MeshStandardMaterial | THREE.SpriteMaterial;
-                material.color.set(colors[tIdx % colors.length]);
-                if (material instanceof THREE.MeshStandardMaterial) {
-                    material.emissive.set(colors[tIdx % colors.length]);
-                }
-            });
+            particleRenderer.setColors(colors);
         };
         const unsubscribeColors = useSettingsStore.subscribe((state, prevState) => {
             if (state.colors !== prevState.colors) {
@@ -363,22 +267,11 @@ export default function Canvas() {
         function animate() {
             animationId = requestAnimationFrame(animate);
 
-            const speed = useSettingsStore.getState().animationSpeed;
-
-            particleMeshes.forEach((mesh, idx) => {
-                const trajectory = trajectories[particleTrajectoryIndices[idx]];
-                if (!trajectory || trajectory.points.length === 0) {
-                    return;
-                }
-
-                const frame = Math.floor(particleIndices[idx]) % trajectory.points.length;
-                const point = trajectory.points[frame];
-                mesh.position.set(point[0], point[1], point[2]);
-                particleIndices[idx] = (particleIndices[idx] + speed) % trajectory.points.length;
-            });
+            const state = useSettingsStore.getState();
+            particleRenderer.update(trajectories, state.animationSpeed);
 
             controls.update();
-            if (useSettingsStore.getState().visualProfile === 'sprites') {
+            if (state.visualProfile === 'sprites') {
                 composer.render();
             } else {
                 renderer.render(scene, camera);
@@ -410,6 +303,7 @@ export default function Canvas() {
             controls.dispose();
             composer.dispose();
 
+            particleRenderer.dispose();
             clearTrajectories();
 
             renderer.dispose();
