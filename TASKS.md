@@ -74,3 +74,6 @@ t-19-workflow files refactoring
 
 ~~t-23-reduce trajectory rebuild cost~~
 Разделить в `src/Canvas.tsx` перестроение траекторий (RK4 + линии) и пересоздание частиц. При изменении `particleCount` и `visualProfile` пересоздавать только частицы по уже рассчитанным точкам, без повторного интегрирования системы.
+
+t-26-widen controls panel and style scrollbar
+Немного увеличить ширину панели свойств (с 300 до 340 px) и стилизовать скроллбар `.panel-body` под тёмную тему панели (тонкий ползунок с полупрозрачным белым цветом, WebKit + Firefox).
