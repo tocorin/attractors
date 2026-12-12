@@ -58,6 +58,8 @@ export default function Controls() {
     const setVisualProfile = useSettingsStore((state) => state.setVisualProfile);
     const showTrajectories = useSettingsStore((state) => state.showTrajectories);
     const setShowTrajectories = useSettingsStore((state) => state.setShowTrajectories);
+    const showAxes = useSettingsStore((state) => state.showAxes);
+    const setShowAxes = useSettingsStore((state) => state.setShowAxes);
 
     const updateOriginAxis = (axis: 0 | 1 | 2, value: number) => {
         const next: c3d = [...origin];
@@ -239,6 +241,16 @@ export default function Controls() {
                     checked={showTrajectories}
                     onChange={(e) => setShowTrajectories(e.target.checked)}
                   /> Линии траекторий
+                </label>
+              </div>
+              <div className="checkbox-row">
+                <label>
+                  <input
+                    type="checkbox"
+                    id="show-axes"
+                    checked={showAxes}
+                    onChange={(e) => setShowAxes(e.target.checked)}
+                  /> Оси координат
                 </label>
               </div>
               <div className="control-row">

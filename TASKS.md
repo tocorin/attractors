@@ -45,7 +45,7 @@ t-14-attractor info panel with latex formula
 ~~t-15-toggle trajectory lines~~
 Линии траекторий сейчас всегда видны. Добавить в панель переключатель показа траекторий: флаг в сторе, в Canvas — subscribe, ставящий line.visible на существующих мешах (без перестроения). Дефолт — включено.
 
-t-16-toggle axes
+~~t-16-toggle axes~~
 Оси координат (AxesHelper, длина 30) сейчас добавлены в сцену всегда. Добавить в панель переключатель показа осей: флаг в сторе, subscribe в Canvas — axesHelper.visible.
 
 t-17-collapsible section component

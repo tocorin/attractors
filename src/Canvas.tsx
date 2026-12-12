@@ -143,6 +143,7 @@ export default function Canvas() {
 
         // Оси координат
         const axesHelper = new THREE.AxesHelper(30);
+        axesHelper.visible = useSettingsStore.getState().showAxes;
         scene.add(axesHelper);
 
         // Гриды по плоскостям XY, YZ, XZ (серый, прозрачность 75%)
@@ -326,6 +327,11 @@ export default function Canvas() {
                 trajectoryMeshes.forEach(mesh => { mesh.visible = state.showTrajectories; });
             }
         });
+        const unsubscribeAxes = useSettingsStore.subscribe((state, prevState) => {
+            if (state.showAxes !== prevState.showAxes) {
+                axesHelper.visible = state.showAxes;
+            }
+        });
         const unsubscribeParticleSize = useSettingsStore.subscribe((state, prevState) => {
             if (state.particleSize !== prevState.particleSize) {
                 particleMeshes.forEach(mesh =>
@@ -398,6 +404,7 @@ export default function Canvas() {
             unsubscribeGrids();
             unsubscribeSystem();
             unsubscribeTrajectories();
+            unsubscribeAxes();
             unsubscribeParticleSize();
             unsubscribeColors();
             controls.dispose();
