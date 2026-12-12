@@ -1,6 +1,6 @@
 #music-panel {
     position: fixed;
-    left: 15px;
+    right: 15px;
     bottom: 15px;
     width: 340px;
     z-index: 101;
