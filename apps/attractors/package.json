@@ -9,13 +9,14 @@
   },
   "license": "MIT",
   "dependencies": {
+    "@taco/vis-commons": "*",
     "katex": "^0.19.1",
     "react-dom": "^19.2.6",
     "three": "^0.184.0",
-    "zustand": "^5.1.0",
-    "@taco/vis-commons": "*"
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@rolldown/binding-linux-x64-gnu": "^1.0.0-rc.17",
     "@types/katex": "^0.16.8",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
