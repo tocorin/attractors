@@ -45,26 +45,3 @@ export type IntegrationSettings = {
     timeSpan: number;
     dt: number;
 };
-
-export type ParticleSettings = {
-    size?: number;
-    colors: number[];
-};
-
-export type Flag = 0 | 1;
-export type VectorFlag = [Flag, Flag, Flag];
-
-export type GridSettings = {
-    opacity: number;
-    enable: VectorFlag[];
-};
-
-export type TrajectorySettings = {
-    colors: number[];
-};
-
-export type VisualizeParameters = {
-    particleSettings?: ParticleSettings;
-    gridSettings?: GridSettings;
-    trajectorySettings?: TrajectorySettings;
-};
