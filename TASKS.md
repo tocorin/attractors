@@ -62,3 +62,6 @@ t-19-workflow files refactoring
 
 ~~t-21-copy font assets into dist build~~
 Обеспечить попадание шрифтов из `assets/fonts` в `dist` при сборке и их корректную отдачу по пути `/attractors/` на GitHub Pages. Папка `public` не нужна: при относительных путях в fonts.css Vite сам копирует `.ttf` в `dist/assets/` с хешами и префиксом base.
+
+t-25-remove stray fragment wrapper in Controls
+В `src/Controls.tsx` внутри `<section>` блоки «Ракурс» и «Смещение (origin)» обёрнуты в лишний фрагмент `<>...</>`. Убрать обёртку и выровнять отступы; DOM и вёрстка не меняются.
