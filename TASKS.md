@@ -68,3 +68,6 @@ t-19-workflow files refactoring
 
 ~~t-24-remove unused types from types.ts~~
 Удалить из `src/types.ts` неиспользуемые типы `VisualizeParameters`, `GridSettings`, `TrajectorySettings`, `ParticleSettings`, `Flag`, `VectorFlag` — остатки старой итерации, нигде не импортируются.
+
+~~t-22-guard particle count slider minimum~~
+Неактуальна (won't fix): `min="0"` у слайдера «Количество частиц» задан намеренно в t-7. Нулевое значение не ломает сцену (остаются линии траекторий, оси и сетки) и полезно как режим просмотра аттрактора без частиц.
