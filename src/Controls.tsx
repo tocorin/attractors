@@ -56,6 +56,8 @@ export default function Controls() {
     const setColor = useSettingsStore((state) => state.setColor);
     const visualProfile = useSettingsStore((state) => state.visualProfile);
     const setVisualProfile = useSettingsStore((state) => state.setVisualProfile);
+    const showTrajectories = useSettingsStore((state) => state.showTrajectories);
+    const setShowTrajectories = useSettingsStore((state) => state.setShowTrajectories);
 
     const updateOriginAxis = (axis: 0 | 1 | 2, value: number) => {
         const next: c3d = [...origin];
@@ -228,6 +230,16 @@ export default function Controls() {
                   <option value="sprites">Спрайты + свечение</option>
                   <option value="spheres">Шары</option>
                 </select>
+              </div>
+              <div className="checkbox-row">
+                <label>
+                  <input
+                    type="checkbox"
+                    id="show-trajectories"
+                    checked={showTrajectories}
+                    onChange={(e) => setShowTrajectories(e.target.checked)}
+                  /> Линии траекторий
+                </label>
               </div>
               <div className="control-row">
                 <label htmlFor="animation-speed">Скорость анимации</label>

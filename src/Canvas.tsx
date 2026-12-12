@@ -280,6 +280,7 @@ export default function Canvas() {
                 trajectories.push({ points, color, initial: ic });
 
                 const line = createTrajectoryLine(points, color);
+                line.visible = useSettingsStore.getState().showTrajectories;
                 scene.add(line);
                 trajectoryMeshes.push(line);
             });
@@ -318,6 +319,11 @@ export default function Canvas() {
                 state.visualProfile !== prevState.visualProfile
             ) {
                 rebuildParticles();
+            }
+        });
+        const unsubscribeTrajectories = useSettingsStore.subscribe((state, prevState) => {
+            if (state.showTrajectories !== prevState.showTrajectories) {
+                trajectoryMeshes.forEach(mesh => { mesh.visible = state.showTrajectories; });
             }
         });
         const unsubscribeParticleSize = useSettingsStore.subscribe((state, prevState) => {
@@ -391,6 +397,7 @@ export default function Canvas() {
             window.removeEventListener('resize', onWindowResize);
             unsubscribeGrids();
             unsubscribeSystem();
+            unsubscribeTrajectories();
             unsubscribeParticleSize();
             unsubscribeColors();
             controls.dispose();

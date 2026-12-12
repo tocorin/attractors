@@ -20,6 +20,7 @@ interface SettingsState {
     origin: c3d;
     colors: string[];
     visualProfile: VisualProfile;
+    showTrajectories: boolean;
     setSystem: (system: string) => void;
     setParam: (key: string, value: number) => void;
     setOrigin: (origin: c3d) => void;
@@ -27,6 +28,7 @@ interface SettingsState {
     removeColor: (index: number) => void;
     setColor: (index: number, color: string) => void;
     setVisualProfile: (profile: VisualProfile) => void;
+    setShowTrajectories: (visible: boolean) => void;
     toggleGrid: (plane: GridPlane) => void;
     setGridSize: (size: number) => void;
     setGridStep: (step: number) => void;
@@ -61,6 +63,7 @@ export const useSettingsStore = create<SettingsState>((set) => ({
     origin: DEFAULT_ORIGIN,
     colors: DEFAULT_COLORS,
     visualProfile: "sprites",
+    showTrajectories: true,
     setSystem: (system) => set({
         system,
         params: getDefaultParams(system),
@@ -87,6 +90,7 @@ export const useSettingsStore = create<SettingsState>((set) => ({
             colors: state.colors.map((c, i) => (i === index ? color : c)),
         })),
     setVisualProfile: (profile) => set({ visualProfile: profile }),
+    setShowTrajectories: (visible) => set({ showTrajectories: visible }),
     toggleGrid: (plane) =>
         set((state) => ({ grids: { ...state.grids, [plane]: !state.grids[plane] } })),
     setGridSize: (size) => set({ gridSize: size }),
