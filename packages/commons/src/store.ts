@@ -5,6 +5,8 @@ export type GridPlane = 'xy' | 'yz' | 'xz';
 
 export type VisualProfile = 'sprites' | 'spheres' | 'points' | 'trail';
 
+export type AutoRotateDirection = 'cw' | 'ccw';
+
 export interface SpriteVisualSettings {
     spriteScale: number;
     bloomStrength: number;
@@ -50,6 +52,9 @@ interface SettingsState {
     visualProfile: VisualProfile;
     showTrajectories: boolean;
     showAxes: boolean;
+    autoRotate: boolean;
+    autoRotateDirection: AutoRotateDirection;
+    autoRotateSpeed: number;
     visualSettings: VisualSettings;
     setSystem: (system: string) => void;
     setParam: (key: string, value: number) => void;
@@ -66,6 +71,9 @@ interface SettingsState {
     ) => void;
     setShowTrajectories: (visible: boolean) => void;
     setShowAxes: (visible: boolean) => void;
+    setAutoRotate: (enabled: boolean) => void;
+    setAutoRotateDirection: (direction: AutoRotateDirection) => void;
+    setAutoRotateSpeed: (speed: number) => void;
     toggleGrid: (plane: GridPlane) => void;
     setGridSize: (size: number) => void;
     setGridStep: (step: number) => void;
@@ -139,6 +147,9 @@ export function createSettingsStore(config: SettingsStoreConfig) {
         visualProfile: "sprites",
         showTrajectories: true,
         showAxes: true,
+        autoRotate: false,
+        autoRotateDirection: 'cw',
+        autoRotateSpeed: 2,
         visualSettings: DEFAULT_VISUAL_SETTINGS,
         setSystem: (system) => set((state) => {
             const meta = getSystemMeta(state.registry, system);
@@ -183,6 +194,9 @@ export function createSettingsStore(config: SettingsStoreConfig) {
             })),
         setShowTrajectories: (visible) => set({ showTrajectories: visible }),
         setShowAxes: (visible) => set({ showAxes: visible }),
+        setAutoRotate: (enabled) => set({ autoRotate: enabled }),
+        setAutoRotateDirection: (direction) => set({ autoRotateDirection: direction }),
+        setAutoRotateSpeed: (speed) => set({ autoRotateSpeed: speed }),
         toggleGrid: (plane) =>
             set((state) => ({ grids: { ...state.grids, [plane]: !state.grids[plane] } })),
         setGridSize: (size) => set({ gridSize: size }),

@@ -307,14 +307,19 @@ export default function Canvas({ store, simulate }: CanvasProps) {
             }
         });
 
+        const clock = new THREE.Clock();
+
         // Цикл рендеринга
         function animate() {
             animationId = requestAnimationFrame(animate);
 
+            const delta = clock.getDelta();
             const state = store.getState();
             particleRenderer.update(trajectories, state.animationSpeed);
 
-            controls.update();
+            controls.autoRotate = state.autoRotate;
+            controls.autoRotateSpeed = state.autoRotateSpeed * (state.autoRotateDirection === 'cw' ? 1 : -1);
+            controls.update(delta);
             if (state.visualProfile === 'sprites') {
                 composer.render();
             } else if (state.visualProfile === 'trail') {

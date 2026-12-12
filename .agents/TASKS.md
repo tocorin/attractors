@@ -1,5 +1,8 @@
 # Tasks
 
+~~t-32-camera auto-rotation~~
+Автоматический поворот камеры вокруг аттрактора через OrbitControls: в стор — autoRotate, autoRotateDirection ('cw' | 'ccw') и autoRotateSpeed с сеттерами, в Canvas — применение к controls с учётом deltaTime (независимость от частоты кадров), в Controls — отдельная секция «Автоповорот камеры» (включение, направление по/против часовой стрелки, скорость вращения).
+
 ~~t-31-procedural music engine~~
 Браузерный генеративный музыкальный движок (synthwave / ambient / Berlin School) в apps/attractors/src/music/: детерминированная генерация по строковому сиду, слои пэдов, баса, арпеджио, перкуссии, lead и атмосферных сигналов, секционное развитие, бесконечный режим с look-ahead планировщиком, рендер конечного трека через OfflineAudioContext и экспорт WAV. Панель «🎺 Музыка» в левом нижнем углу и unit-тесты чистой логики через node:test.
 

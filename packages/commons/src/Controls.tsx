@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useStore } from "zustand";
 import CollapsibleSection from "./CollapsibleSection";
-import type { GridPlane, VisualProfile, SettingsStore } from "./store";
+import type { AutoRotateDirection, GridPlane, VisualProfile, SettingsStore } from "./store";
 import type { c3d } from "./types";
 
 function formatVec(v: [number, number, number]): string {
@@ -66,6 +66,12 @@ export default function Controls({ store }: ControlsProps) {
     const setShowTrajectories = useStore(store, (state) => state.setShowTrajectories);
     const showAxes = useStore(store, (state) => state.showAxes);
     const setShowAxes = useStore(store, (state) => state.setShowAxes);
+    const autoRotate = useStore(store, (state) => state.autoRotate);
+    const setAutoRotate = useStore(store, (state) => state.setAutoRotate);
+    const autoRotateDirection = useStore(store, (state) => state.autoRotateDirection);
+    const setAutoRotateDirection = useStore(store, (state) => state.setAutoRotateDirection);
+    const autoRotateSpeed = useStore(store, (state) => state.autoRotateSpeed);
+    const setAutoRotateSpeed = useStore(store, (state) => state.setAutoRotateSpeed);
     const visualSettings = useStore(store, (state) => state.visualSettings);
     const setVisualSetting = useStore(store, (state) => state.setVisualSetting);
 
@@ -340,6 +346,46 @@ export default function Controls({ store }: ControlsProps) {
                     onChange={(e) => setParticleCount(parseInt(e.target.value, 10))}
                   />
                   <span className="value-badge">{particleCount}</span>
+                </div>
+              </div>
+            </section>
+
+            <section>
+              <h4>Автоповорот камеры</h4>
+              <div className="checkbox-row">
+                <label>
+                  <input
+                    type="checkbox"
+                    id="auto-rotate"
+                    checked={autoRotate}
+                    onChange={(e) => setAutoRotate(e.target.checked)}
+                  /> Включено
+                </label>
+              </div>
+              <div className="control-row">
+                <label htmlFor="auto-rotate-direction">Направление вращения</label>
+                <select
+                  id="auto-rotate-direction"
+                  value={autoRotateDirection}
+                  onChange={(e) => setAutoRotateDirection(e.target.value as AutoRotateDirection)}
+                >
+                  <option value="cw">По часовой стрелке</option>
+                  <option value="ccw">Против часовой стрелки</option>
+                </select>
+              </div>
+              <div className="control-row">
+                <label htmlFor="auto-rotate-speed">Скорость вращения</label>
+                <div className="slider-row">
+                  <input
+                    type="range"
+                    id="auto-rotate-speed"
+                    min="0.1"
+                    max="10"
+                    step="0.1"
+                    value={autoRotateSpeed}
+                    onChange={(e) => setAutoRotateSpeed(parseFloat(e.target.value))}
+                  />
+                  <span className="value-badge">{autoRotateSpeed.toFixed(1)}</span>
                 </div>
               </div>
             </section>
