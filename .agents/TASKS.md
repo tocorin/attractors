@@ -12,7 +12,7 @@
 ~~t-27-add aizawa attractor~~
 Реализовать аттрактор Айзавы: модуль apps/attractors/src/attractors/Aizawa.ts с производной, описанием и уравнениями, параметрами, настройками интегрирования, начальными условиями, origin и view. Зарегистрировать систему в apps/attractors/src/attractors/index.ts и добавить русскую подпись. Подобрать dt и камеру так, чтобы аттрактор был численно стабилен и целиком виден.
 
-t-28-add halvorsen attractor
+~~t-28-add halvorsen attractor~~
 Реализовать аттрактор Халворсена: модуль apps/attractors/src/attractors/Halvorsen.ts с производной, описанием и уравнениями, параметром a, настройками интегрирования, начальными условиями, origin и view. Зарегистрировать систему в apps/attractors/src/attractors/index.ts и добавить русскую подпись. Проверить хаотический режим при a = 1.4 и подобрать ракурс камеры.
 
 t-29-add burke-shaw attractor

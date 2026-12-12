@@ -6,6 +6,7 @@ import { registerLorenz } from "./Lorenz";
 import { registerThomas } from "./Thomas";
 import { registerChen } from "./Chen";
 import { registerAizawa } from "./Aizawa";
+import { registerHalvorsen } from "./Halvorsen";
 
 const modules: System[] = [];
 
@@ -14,6 +15,7 @@ registerLorenz(modules);
 registerThomas(modules);
 registerChen(modules);
 registerAizawa(modules);
+registerHalvorsen(modules);
 
 const LABELS: Record<string, string> = {
     lorenz: "Лоренц (хаос)",
@@ -21,6 +23,7 @@ const LABELS: Record<string, string> = {
     thomas: "Томас",
     chen: "Чен",
     aizawa: "Айзава",
+    halvorsen: "Халворсен",
 };
 
 export function getSystemConfig(name: string): System | undefined {
