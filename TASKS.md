@@ -65,3 +65,6 @@ t-19-workflow files refactoring
 
 ~~t-25-remove stray fragment wrapper in Controls~~
 В `src/Controls.tsx` внутри `<section>` блоки «Ракурс» и «Смещение (origin)» обёрнуты в лишний фрагмент `<>...</>`. Убрать обёртку и выровнять отступы; DOM и вёрстка не меняются.
+
+t-24-remove unused types from types.ts
+Удалить из `src/types.ts` неиспользуемые типы `VisualizeParameters`, `GridSettings`, `TrajectorySettings`, `ParticleSettings`, `Flag`, `VectorFlag` — остатки старой итерации, нигде не импортируются.
