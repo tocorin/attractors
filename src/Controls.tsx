@@ -110,66 +110,64 @@ export default function Controls() {
                   />
                 </div>
               ))}
-              <>
-                <div className="view-info">
-                  <h4>Ракурс (текущий)</h4>
-                  <div className="view-row">
-                    <span>target:</span>
-                    <code>{formatVec(cameraTarget)}</code>
-                  </div>
-                  <div className="view-row">
-                    <span>camera:</span>
-                    <code>{formatVec(cameraPosition)}</code>
-                  </div>
-                  <button
-                    type="button"
-                    className="copy-button"
-                    onClick={() => {
-                      const markCopied = () => {
-                        setCopied(true);
-                        setTimeout(() => setCopied(false), 1500);
-                      };
-                      copyToClipboard(
-                        `view: {\n    target: ${formatVec(cameraTarget)},\n    cameraPosition: ${formatVec(cameraPosition)}\n},`,
-                        markCopied
-                      );
-                    }}
-                  >
-                    {copied ? "Скопировано" : "Копировать view"}
-                  </button>
+              <div className="view-info">
+                <h4>Ракурс (текущий)</h4>
+                <div className="view-row">
+                  <span>target:</span>
+                  <code>{formatVec(cameraTarget)}</code>
                 </div>
-                <div className="view-info">
-                  <h4>Смещение (origin)</h4>
-                  {([0, 1, 2] as const).map((axis) => (
-                    <div className="control-row" key={axis}>
-                      <label htmlFor={`origin-${axis}`}>{"xyz"[axis]}:</label>
-                      <input
-                        type="number"
-                        id={`origin-${axis}`}
-                        value={origin[axis]}
-                        step={0.1}
-                        onChange={(e) => {
-                          const value = parseFloat(e.target.value);
-                          if (!isNaN(value)) updateOriginAxis(axis, value);
-                        }}
-                      />
-                    </div>
-                  ))}
-                  <button
-                    type="button"
-                    className="copy-button"
-                    onClick={() => {
-                      const markCopied = () => {
-                        setOriginCopied(true);
-                        setTimeout(() => setOriginCopied(false), 1500);
-                      };
-                      copyToClipboard(`origin: ${formatVec(origin)},`, markCopied);
-                    }}
-                  >
-                    {originCopied ? "Скопировано" : "Копировать origin"}
-                  </button>
+                <div className="view-row">
+                  <span>camera:</span>
+                  <code>{formatVec(cameraPosition)}</code>
                 </div>
-              </>
+                <button
+                  type="button"
+                  className="copy-button"
+                  onClick={() => {
+                    const markCopied = () => {
+                      setCopied(true);
+                      setTimeout(() => setCopied(false), 1500);
+                    };
+                    copyToClipboard(
+                      `view: {\n    target: ${formatVec(cameraTarget)},\n    cameraPosition: ${formatVec(cameraPosition)}\n},`,
+                      markCopied
+                    );
+                  }}
+                >
+                  {copied ? "Скопировано" : "Копировать view"}
+                </button>
+              </div>
+              <div className="view-info">
+                <h4>Смещение (origin)</h4>
+                {([0, 1, 2] as const).map((axis) => (
+                  <div className="control-row" key={axis}>
+                    <label htmlFor={`origin-${axis}`}>{"xyz"[axis]}:</label>
+                    <input
+                      type="number"
+                      id={`origin-${axis}`}
+                      value={origin[axis]}
+                      step={0.1}
+                      onChange={(e) => {
+                        const value = parseFloat(e.target.value);
+                        if (!isNaN(value)) updateOriginAxis(axis, value);
+                      }}
+                    />
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  className="copy-button"
+                  onClick={() => {
+                    const markCopied = () => {
+                      setOriginCopied(true);
+                      setTimeout(() => setOriginCopied(false), 1500);
+                    };
+                    copyToClipboard(`origin: ${formatVec(origin)},`, markCopied);
+                  }}
+                >
+                  {originCopied ? "Скопировано" : "Копировать origin"}
+                </button>
+              </div>
             </section>
 
             <section>
