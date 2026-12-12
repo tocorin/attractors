@@ -36,6 +36,7 @@ export function registerLorenz(modules: System[]) {
             [5, 5, 5],
         ],
         origin: [0, 0, 27],
+        scale: 1,
         view: {
             target: [0.6, -0.56, -3.18],
             cameraPosition: [-33.15, 46.64, 6.58],

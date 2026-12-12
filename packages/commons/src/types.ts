@@ -5,6 +5,8 @@ export interface SystemMeta {
     parameters: ParameterDescriptor[];
     view: ViewSettings;
     origin: c3d;
+    /** Uniform scale applied to trajectory points together with the origin shift. */
+    scale?: number;
 }
 
 /**

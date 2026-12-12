@@ -200,14 +200,15 @@ export default function Canvas({ store, simulate }: CanvasProps) {
             clearTrajectories();
 
             const origin = store.getState().origin;
+            const scale = store.getState().scale;
             const colors = store.getState().colors;
 
             const raw = simulateRef.current(systemName, paramValues);
             raw.forEach((trajectory, idx) => {
                 const points: c3d[] = trajectory.points.map(([x, y, z]) => [
-                    x - origin[0],
-                    y - origin[1],
-                    z - origin[2]
+                    (x - origin[0]) * scale,
+                    (y - origin[1]) * scale,
+                    (z - origin[2]) * scale
                 ]);
                 const color = colors[idx % colors.length];
 
@@ -247,6 +248,7 @@ export default function Canvas({ store, simulate }: CanvasProps) {
                 state.system !== prevState.system ||
                 state.params !== prevState.params ||
                 state.origin !== prevState.origin ||
+                state.scale !== prevState.scale ||
                 state.particleCount !== prevState.particleCount
             ) {
                 buildTrajectories(state.system, state.params);

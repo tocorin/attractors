@@ -32,6 +32,7 @@ export function registerBurkeShaw(modules: System[]) {
             [0.1, 0, 0]
         ],
         origin: [0, 0, 0.15],
+        scale: 8,
         view: {
             target: [0, 0, 0],
             cameraPosition: [6, -8, 5]

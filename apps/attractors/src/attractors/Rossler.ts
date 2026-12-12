@@ -36,6 +36,7 @@ export function registerRossler(modules: System[]) {
             [5, 5, 5]
         ],
         origin: [0, 0, 0],
+        scale: 2,
         view: {
             target: [0, 0, 4],
             cameraPosition: [25, 20, 30]

@@ -22,8 +22,8 @@
 
 ## Architecture
 - monorepo on npm workspaces: the app lives in apps/attractors/, the generic engine in packages/commons (@taco/vis-commons, imported as a workspace dependency); commons knows nothing about concrete attractors
-- attractor modules (apps/attractors/src/attractors/) own everything simulation-related: derivative, info (title, description, latex equations), parameter descriptors (key, label, default, step, min, description), integration settings (timeSpan, dt), initial conditions, origin and camera view
-- apps/attractors/src/attractors/index.ts exposes the engine contract: `registry` (SystemMeta[] — name, label, info, parameters, view, origin) and `simulate(systemName, params)` returning raw Trajectory[]
+- attractor modules (apps/attractors/src/attractors/) own everything simulation-related: derivative, info (title, description, latex equations), parameter descriptors (key, label, default, step, min, description), integration settings (timeSpan, dt), initial conditions, origin and camera view; origin, view and scale are given in the system's raw coordinates, the engine applies the origin shift and the uniform scale (default 1) when building trajectories and scales the camera pose on setSystem
+- apps/attractors/src/attractors/index.ts exposes the engine contract: `registry` (SystemMeta[] — name, label, info, parameters, view, origin, scale) and `simulate(systemName, params)` returning raw Trajectory[]
 - engine entry point: packages/commons/src/index.ts — Canvas (props: store + simulate), Controls, InfoPanel, CollapsibleSection, createSettingsStore({ registry, defaultSystem }), rk4, types, styles (@taco/vis-commons/styles.css)
 - Canvas is presentation only: it applies the origin shift and colors, delegates particle rendering to the active strategy, and disposes it on profile switch
 - particle rendering lives in packages/commons/src/particles.ts behind the ParticleRenderer strategy (sprites, spheres, points)

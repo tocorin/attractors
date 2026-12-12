@@ -54,6 +54,8 @@ export default function Controls({ store }: ControlsProps) {
     const cameraTarget = useStore(store, (state) => state.cameraTarget);
     const origin = useStore(store, (state) => state.origin);
     const setOrigin = useStore(store, (state) => state.setOrigin);
+    const scale = useStore(store, (state) => state.scale);
+    const setScale = useStore(store, (state) => state.setScale);
     const colors = useStore(store, (state) => state.colors);
     const addColor = useStore(store, (state) => state.addColor);
     const removeColor = useStore(store, (state) => state.removeColor);
@@ -161,13 +163,36 @@ export default function Controls({ store }: ControlsProps) {
                       setTimeout(() => setCopied(false), 1500);
                     };
                     copyToClipboard(
-                      `view: {\n    target: ${formatVec(cameraTarget)},\n    cameraPosition: ${formatVec(cameraPosition)}\n},`,
+                      `view: {\n    target: ${formatVec(cameraTarget.map((v) => v / scale) as c3d)},\n    cameraPosition: ${formatVec(cameraPosition.map((v) => v / scale) as c3d)}\n},`,
                       markCopied
                     );
                   }}
                 >
                   {copied ? "Скопировано" : "Копировать view"}
                 </button>
+              </div>
+              <div className="control-row">
+                <label htmlFor="system-scale">Масштаб</label>
+                <div className="slider-row">
+                  <input
+                    type="range"
+                    id="system-scale"
+                    min="0.1"
+                    max="10"
+                    step="0.1"
+                    value={scale}
+                    onChange={(e) => setScale(parseFloat(e.target.value))}
+                  />
+                  <span className="value-badge">{scale.toFixed(2)}</span>
+                  <button
+                    type="button"
+                    className="copy-button"
+                    onClick={() => setScale(meta?.scale ?? 1)}
+                    title="Сбросить к масштабу системы"
+                  >
+                    ↺
+                  </button>
+                </div>
               </div>
               <div className="view-info">
                 <h4>Смещение (origin)</h4>

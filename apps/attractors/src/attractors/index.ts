@@ -51,6 +51,7 @@ export const registry: SystemMeta[] = modules.map((m) => ({
     parameters: m.parameters,
     view: m.view,
     origin: m.origin,
+    scale: m.scale,
 }));
 
 /**

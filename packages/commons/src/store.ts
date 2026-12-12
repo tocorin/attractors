@@ -45,6 +45,7 @@ interface SettingsState {
     cameraPosition: c3d;
     cameraTarget: c3d;
     origin: c3d;
+    scale: number;
     colors: string[];
     visualProfile: VisualProfile;
     showTrajectories: boolean;
@@ -53,6 +54,7 @@ interface SettingsState {
     setSystem: (system: string) => void;
     setParam: (key: string, value: number) => void;
     setOrigin: (origin: c3d) => void;
+    setScale: (scale: number) => void;
     addColor: () => void;
     removeColor: (index: number) => void;
     setColor: (index: number, color: string) => void;
@@ -129,9 +131,10 @@ export function createSettingsStore(config: SettingsStoreConfig) {
         animationSpeed: 2,
         particleSize: 0.35,
         particleCount: 100,
-        cameraPosition: defaultMeta?.view.cameraPosition ?? [0, 0, 10],
-        cameraTarget: defaultMeta?.view.target ?? [0, 0, 0],
+        cameraPosition: (defaultMeta?.view.cameraPosition ?? [0, 0, 10]).map((v) => v * (defaultMeta?.scale ?? 1)) as c3d,
+        cameraTarget: (defaultMeta?.view.target ?? [0, 0, 0]).map((v) => v * (defaultMeta?.scale ?? 1)) as c3d,
         origin: defaultMeta?.origin ?? [0, 0, 0],
+        scale: defaultMeta?.scale ?? 1,
         colors: DEFAULT_COLORS,
         visualProfile: "sprites",
         showTrajectories: true,
@@ -139,17 +142,20 @@ export function createSettingsStore(config: SettingsStoreConfig) {
         visualSettings: DEFAULT_VISUAL_SETTINGS,
         setSystem: (system) => set((state) => {
             const meta = getSystemMeta(state.registry, system);
+            const scale = meta?.scale ?? 1;
             return {
                 system,
                 params: getDefaultParams(meta),
                 origin: meta?.origin ?? [0, 0, 0],
-                cameraPosition: meta?.view.cameraPosition ?? state.cameraPosition,
-                cameraTarget: meta?.view.target ?? state.cameraTarget,
+                scale,
+                cameraPosition: (meta?.view.cameraPosition ?? state.cameraPosition).map((v) => v * scale) as c3d,
+                cameraTarget: (meta?.view.target ?? state.cameraTarget).map((v) => v * scale) as c3d,
             };
         }),
         setParam: (key, value) =>
             set((state) => ({ params: { ...state.params, [key]: value } })),
         setOrigin: (origin) => set({ origin }),
+        setScale: (scale) => set({ scale }),
         addColor: () =>
             set((state) => ({
                 colors: [

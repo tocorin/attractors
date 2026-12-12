@@ -33,6 +33,7 @@ export function registerHalvorsen(modules: System[]) {
             [2, -1, 0]
         ],
         origin: [-3.5, -3.5, -3.5],
+        scale: 3,
         view: {
             target: [0, 0, 0],
             cameraPosition: [20, -24, 18]

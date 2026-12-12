@@ -36,6 +36,7 @@ export function registerAizawa(modules: System[]) {
             [0.1, 0, 0]
         ],
         origin: [0, 0, 0.75],
+        scale: 10,
         view: {
             target: [0, 0, 0],
             cameraPosition: [8, -11, 7]

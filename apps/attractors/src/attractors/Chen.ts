@@ -36,6 +36,7 @@ export function registerChen(modules: System[]) {
             [-5, -5, 20]
         ],
         origin: [0, 0, 24],
+        scale: 0.7,
         view: {
             target: [0, 0, 1],
             cameraPosition: [55, 45, 46]
