@@ -15,7 +15,8 @@
 - rejected or irrelevant proposals may be recorded in .agents/TASKS.md struck through with a "Неактуальна (won't fix)" note and a short reason
 
 ## Workflow files
-- open tasks live in .agents/TASKS.md, completed tasks in .agents/DONE.md
+- open tasks live in .agents/TASKS.md, completed tasks in .agents/DONE.md, postponed ideas in .agents/BACKLOG.md
+- postponed tasks are recorded in .agents/BACKLOG.md in the TASKS.md format; moving a task between TASKS.md and BACKLOG.md is a separate commit
 - when more than 10 struck-through tasks accumulate in .agents/TASKS.md, move them to .agents/DONE.md (with descriptions, keeping task order); the move is always a separate commit
 - after the move, task numbers are not reused; new tasks get the next free number
 
