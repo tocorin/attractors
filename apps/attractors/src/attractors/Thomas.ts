@@ -1,4 +1,4 @@
-import { c3d, df, System } from "../types";
+import { c3d, df, System } from "./types";
 
 const thomas: df = (t, state, parameters) => {
     const [x, y, z] = state;

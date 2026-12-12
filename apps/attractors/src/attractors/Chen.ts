@@ -1,4 +1,4 @@
-import { df, System } from "../types";
+import { df, System } from "./types";
 
 const chen: df = (t, state, parameters) => {
     const [x, y, z] = state;

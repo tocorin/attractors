@@ -1,13 +1,14 @@
-import Controls from "./Controls";
-import Canvas from "./Canvas";
-import InfoPanel from "./InfoPanel";
+import { Canvas, Controls, InfoPanel, createSettingsStore } from "@taco/vis-commons";
+import { registry, simulate } from "./attractors";
+
+const store = createSettingsStore({ registry, defaultSystem: "lorenz" });
 
 function App(){
     return (
       <>
-        <Canvas />
-        <Controls />
-        <InfoPanel />
+        <Canvas store={store} simulate={simulate} />
+        <Controls store={store} />
+        <InfoPanel store={store} />
       </>
     );
 }

@@ -1,7 +1,7 @@
 import { useState } from "react";
+import { useStore } from "zustand";
 import CollapsibleSection from "./CollapsibleSection";
-import { useSettingsStore, type GridPlane, type VisualProfile } from "./store";
-import { getParameterDescriptors } from "./attractors";
+import type { GridPlane, VisualProfile, SettingsStore } from "./store";
 import type { c3d } from "./types";
 
 function formatVec(v: [number, number, number]): string {
@@ -25,42 +25,50 @@ function copyToClipboard(text: string, onDone: () => void) {
     }
 }
 
-export default function Controls() {
+export interface ControlsProps {
+    store: SettingsStore;
+}
+
+export default function Controls({ store }: ControlsProps) {
     const [copied, setCopied] = useState(false);
     const [originCopied, setOriginCopied] = useState(false);
 
-    const system = useSettingsStore((state) => state.system);
-    const setSystem = useSettingsStore((state) => state.setSystem);
-    const params = useSettingsStore((state) => state.params);
-    const setParam = useSettingsStore((state) => state.setParam);
-    const grids = useSettingsStore((state) => state.grids);
-    const toggleGrid = useSettingsStore((state) => state.toggleGrid);
-    const gridSize = useSettingsStore((state) => state.gridSize);
-    const setGridSize = useSettingsStore((state) => state.setGridSize);
-    const gridStep = useSettingsStore((state) => state.gridStep);
-    const setGridStep = useSettingsStore((state) => state.setGridStep);
-    const animationSpeed = useSettingsStore((state) => state.animationSpeed);
-    const setAnimationSpeed = useSettingsStore((state) => state.setAnimationSpeed);
-    const particleSize = useSettingsStore((state) => state.particleSize);
-    const setParticleSize = useSettingsStore((state) => state.setParticleSize);
-    const particleCount = useSettingsStore((state) => state.particleCount);
-    const setParticleCount = useSettingsStore((state) => state.setParticleCount);
-    const cameraPosition = useSettingsStore((state) => state.cameraPosition);
-    const cameraTarget = useSettingsStore((state) => state.cameraTarget);
-    const origin = useSettingsStore((state) => state.origin);
-    const setOrigin = useSettingsStore((state) => state.setOrigin);
-    const colors = useSettingsStore((state) => state.colors);
-    const addColor = useSettingsStore((state) => state.addColor);
-    const removeColor = useSettingsStore((state) => state.removeColor);
-    const setColor = useSettingsStore((state) => state.setColor);
-    const visualProfile = useSettingsStore((state) => state.visualProfile);
-    const setVisualProfile = useSettingsStore((state) => state.setVisualProfile);
-    const showTrajectories = useSettingsStore((state) => state.showTrajectories);
-    const setShowTrajectories = useSettingsStore((state) => state.setShowTrajectories);
-    const showAxes = useSettingsStore((state) => state.showAxes);
-    const setShowAxes = useSettingsStore((state) => state.setShowAxes);
-    const visualSettings = useSettingsStore((state) => state.visualSettings);
-    const setVisualSetting = useSettingsStore((state) => state.setVisualSetting);
+    const registry = useStore(store, (state) => state.registry);
+    const system = useStore(store, (state) => state.system);
+    const setSystem = useStore(store, (state) => state.setSystem);
+    const params = useStore(store, (state) => state.params);
+    const setParam = useStore(store, (state) => state.setParam);
+    const grids = useStore(store, (state) => state.grids);
+    const toggleGrid = useStore(store, (state) => state.toggleGrid);
+    const gridSize = useStore(store, (state) => state.gridSize);
+    const setGridSize = useStore(store, (state) => state.setGridSize);
+    const gridStep = useStore(store, (state) => state.gridStep);
+    const setGridStep = useStore(store, (state) => state.setGridStep);
+    const animationSpeed = useStore(store, (state) => state.animationSpeed);
+    const setAnimationSpeed = useStore(store, (state) => state.setAnimationSpeed);
+    const particleSize = useStore(store, (state) => state.particleSize);
+    const setParticleSize = useStore(store, (state) => state.setParticleSize);
+    const particleCount = useStore(store, (state) => state.particleCount);
+    const setParticleCount = useStore(store, (state) => state.setParticleCount);
+    const cameraPosition = useStore(store, (state) => state.cameraPosition);
+    const cameraTarget = useStore(store, (state) => state.cameraTarget);
+    const origin = useStore(store, (state) => state.origin);
+    const setOrigin = useStore(store, (state) => state.setOrigin);
+    const colors = useStore(store, (state) => state.colors);
+    const addColor = useStore(store, (state) => state.addColor);
+    const removeColor = useStore(store, (state) => state.removeColor);
+    const setColor = useStore(store, (state) => state.setColor);
+    const visualProfile = useStore(store, (state) => state.visualProfile);
+    const setVisualProfile = useStore(store, (state) => state.setVisualProfile);
+    const showTrajectories = useStore(store, (state) => state.showTrajectories);
+    const setShowTrajectories = useStore(store, (state) => state.setShowTrajectories);
+    const showAxes = useStore(store, (state) => state.showAxes);
+    const setShowAxes = useStore(store, (state) => state.setShowAxes);
+    const visualSettings = useStore(store, (state) => state.visualSettings);
+    const setVisualSetting = useStore(store, (state) => state.setVisualSetting);
+
+    const meta = registry.find((m) => m.name === system);
+    const parameterDescriptors = meta?.parameters ?? [];
 
     const slider = (
         id: string,
@@ -113,13 +121,12 @@ export default function Controls() {
                   value={system}
                   onChange={(e) => setSystem(e.target.value)}
                 >
-                  <option value="lorenz">Лоренц (хаос)</option>
-                  <option value="rossler">Рёсслер</option>
-                  <option value="thomas">Томас</option>
-                  <option value="chen">Чен</option>
+                  {registry.map((m) => (
+                    <option key={m.name} value={m.name}>{m.label}</option>
+                  ))}
                 </select>
               </div>
-              {getParameterDescriptors(system).map((p) => (
+              {parameterDescriptors.map((p) => (
                 <div className="control-row" key={p.key}>
                   <label htmlFor={`param-${p.key}`}>{p.label}</label>
                   <input
@@ -331,7 +338,7 @@ export default function Controls() {
                 visualSettings.common.lineOpacity, 0, 1, 0.05,
                 (v) => v.toFixed(2),
               )}
-              {visualProfile === "sprites" && (
+              {visualProfile === 'sprites' && (
                 <>
                   {slider(
                     "sprite-scale", "Масштаб спрайтов", "sprites", "spriteScale",
@@ -351,7 +358,7 @@ export default function Controls() {
                   )}
                 </>
               )}
-              {visualProfile === "spheres" && (
+              {visualProfile === 'spheres' && (
                 <>
                   {slider(
                     "sphere-base-size", "Базовый размер шаров", "spheres", "sphereBaseSize",
@@ -365,11 +372,11 @@ export default function Controls() {
                   )}
                 </>
               )}
-              {visualProfile === "trail" && (
+              {visualProfile === 'trail' && (
                 slider(
-                    "trail-damp", "Затухание шлейфа", "trail", "trailDamp",
-                    visualSettings.trail.trailDamp, 0.5, 0.99, 0.01,
-                    (v) => v.toFixed(2),
+                  "trail-damp", "Затухание шлейфа", "trail", "trailDamp",
+                  visualSettings.trail.trailDamp, 0.5, 0.99, 0.01,
+                  (v) => v.toFixed(2),
                 )
               )}
             </CollapsibleSection>

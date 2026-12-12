@@ -7,10 +7,18 @@ import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { AfterimagePass } from "three/addons/postprocessing/AfterimagePass.js";
 import type { c3d, Trajectory, SystemParameters } from './types';
-import { rk4 } from './attractors';
-import { getSystemConfig, getDefaultParams } from './attractors';
+import type { SettingsStore } from './store';
 import { createParticleRenderer } from './particles';
-import { useSettingsStore } from './store';
+
+/**
+ * Builds the raw trajectories for the given system and parameter values.
+ * The engine applies the origin shift and assigns colors; the application
+ * only integrates its own model.
+ */
+export type SimulateFn = (
+    systemName: string,
+    params: SystemParameters,
+) => Trajectory[];
 
 function createTrajectoryLine(points: c3d[], color: string, opacity: number): THREE.Line {
     const geometry = new THREE.BufferGeometry();
@@ -34,8 +42,15 @@ function createTrajectoryLine(points: c3d[], color: string, opacity: number): TH
     return new THREE.Line(geometry, material);
 }
 
-export default function Canvas() {
+export interface CanvasProps {
+    store: SettingsStore;
+    simulate: SimulateFn;
+}
+
+export default function Canvas({ store, simulate }: CanvasProps) {
     const containerRef = useRef<HTMLDivElement>(null);
+    const simulateRef = useRef(simulate);
+    simulateRef.current = simulate;
 
     useEffect(() => {
         const container = containerRef.current!;
@@ -56,11 +71,11 @@ export default function Canvas() {
         container.appendChild(renderer.domElement);
 
         // Постобработка для профиля 'sprites': свечение ярких областей
-        const initialVisual = useSettingsStore.getState().visualSettings;
+        const initialVisual = store.getState().visualSettings;
         const composer = new EffectComposer(renderer);
         composer.addPass(new RenderPass(scene, camera));
         const afterimagePass = new AfterimagePass(initialVisual.trail.trailDamp);
-        afterimagePass.enabled = useSettingsStore.getState().visualProfile === 'trail';
+        afterimagePass.enabled = store.getState().visualProfile === 'trail';
         composer.addPass(afterimagePass);
         const bloomPass = new UnrealBloomPass(
             new THREE.Vector2(window.innerWidth, window.innerHeight),
@@ -84,7 +99,7 @@ export default function Canvas() {
                 return;
             }
             lastPoseSync = now;
-            useSettingsStore.getState().setCameraPose(
+            store.getState().setCameraPose(
                 [camera.position.x, camera.position.y, camera.position.z],
                 [controls.target.x, controls.target.y, controls.target.z]
             );
@@ -96,7 +111,7 @@ export default function Canvas() {
         camera.layers.enable(OVERLAY_LAYER);
         const axesHelper = new THREE.AxesHelper(30);
         axesHelper.layers.set(OVERLAY_LAYER);
-        axesHelper.visible = useSettingsStore.getState().showAxes;
+        axesHelper.visible = store.getState().showAxes;
         scene.add(axesHelper);
 
         // Гриды по плоскостям XY, YZ, XZ (серый, прозрачность 75%)
@@ -134,11 +149,11 @@ export default function Canvas() {
             });
         };
         buildGrids(
-            useSettingsStore.getState().gridSize,
-            useSettingsStore.getState().gridStep
+            store.getState().gridSize,
+            store.getState().gridStep
         );
-        syncGrids(useSettingsStore.getState().grids);
-        const unsubscribeGrids = useSettingsStore.subscribe((state, prevState) => {
+        syncGrids(store.getState().grids);
+        const unsubscribeGrids = store.subscribe((state, prevState) => {
             if (state.gridSize !== prevState.gridSize || state.gridStep !== prevState.gridStep) {
                 buildGrids(state.gridSize, state.gridStep);
             }
@@ -156,7 +171,7 @@ export default function Canvas() {
         // Симуляция
         const trajectories: Trajectory[] = [];
         const trajectoryMeshes: THREE.Line[] = [];
-        let particleRenderer = createParticleRenderer(useSettingsStore.getState().visualProfile);
+        let particleRenderer = createParticleRenderer(store.getState().visualProfile);
         scene.add(particleRenderer.object);
 
         const clearTrajectories = () => {
@@ -170,7 +185,7 @@ export default function Canvas() {
         };
 
         const rebuildParticles = () => {
-            const { particleCount, particleSize, colors, visualSettings } = useSettingsStore.getState();
+            const { particleCount, particleSize, colors, visualSettings } = store.getState();
             particleRenderer.rebuild(trajectories, {
                 particleCount,
                 particleSize,
@@ -184,30 +199,22 @@ export default function Canvas() {
         const buildTrajectories = (systemName: string, paramValues: SystemParameters) => {
             clearTrajectories();
 
-            const config = getSystemConfig(systemName);
-            if (!config) {
-                return;
-            }
+            const origin = store.getState().origin;
+            const colors = store.getState().colors;
 
-            const { derivative: derivativeFn, integration, initialConditions } = config;
-            const { timeSpan, dt } = integration;
-            const params = { ...getDefaultParams(systemName), ...paramValues };
-            const origin = useSettingsStore.getState().origin;
-            const colors = useSettingsStore.getState().colors;
-
-            initialConditions.forEach((ic, idx) => {
-                const rawPoints = rk4(derivativeFn, ic, [0, timeSpan], dt, params);
-                const points: c3d[] = rawPoints.map(([x, y, z]) => [
+            const raw = simulateRef.current(systemName, paramValues);
+            raw.forEach((trajectory, idx) => {
+                const points: c3d[] = trajectory.points.map(([x, y, z]) => [
                     x - origin[0],
                     y - origin[1],
                     z - origin[2]
                 ]);
                 const color = colors[idx % colors.length];
 
-                trajectories.push({ points, color, initial: ic });
+                trajectories.push({ ...trajectory, points, color });
 
-                const line = createTrajectoryLine(points, color, useSettingsStore.getState().visualSettings.common.lineOpacity);
-                line.visible = useSettingsStore.getState().showTrajectories;
+                const line = createTrajectoryLine(points, color, store.getState().visualSettings.common.lineOpacity);
+                line.visible = store.getState().showTrajectories;
                 scene.add(line);
                 trajectoryMeshes.push(line);
             });
@@ -216,24 +223,18 @@ export default function Canvas() {
         };
 
         // Ракурс применяется только при смене системы, не при изменении параметров
-        const applyView = (systemName: string) => {
-            const view = getSystemConfig(systemName)?.view;
-            if (!view) {
-                return;
-            }
-            camera.position.set(...view.cameraPosition);
-            controls.target.set(...view.target);
+        const applyView = (position: c3d, target: c3d) => {
+            camera.position.set(...position);
+            controls.target.set(...target);
             controls.update();
         };
 
-        applyView(useSettingsStore.getState().system);
-        buildTrajectories(
-            useSettingsStore.getState().system,
-            useSettingsStore.getState().params
-        );
-        const unsubscribeSystem = useSettingsStore.subscribe((state, prevState) => {
+        const initialState = store.getState();
+        applyView(initialState.cameraPosition, initialState.cameraTarget);
+        buildTrajectories(initialState.system, initialState.params);
+        const unsubscribeSystem = store.subscribe((state, prevState) => {
             if (state.system !== prevState.system) {
-                applyView(state.system);
+                applyView(state.cameraPosition, state.cameraTarget);
             }
             if (state.visualProfile !== prevState.visualProfile) {
                 afterimagePass.enabled = state.visualProfile === 'trail';
@@ -251,17 +252,17 @@ export default function Canvas() {
                 buildTrajectories(state.system, state.params);
             }
         });
-        const unsubscribeTrajectories = useSettingsStore.subscribe((state, prevState) => {
+        const unsubscribeTrajectories = store.subscribe((state, prevState) => {
             if (state.showTrajectories !== prevState.showTrajectories) {
                 trajectoryMeshes.forEach(mesh => { mesh.visible = state.showTrajectories; });
             }
         });
-        const unsubscribeAxes = useSettingsStore.subscribe((state, prevState) => {
+        const unsubscribeAxes = store.subscribe((state, prevState) => {
             if (state.showAxes !== prevState.showAxes) {
                 axesHelper.visible = state.showAxes;
             }
         });
-        const unsubscribeParticleSize = useSettingsStore.subscribe((state, prevState) => {
+        const unsubscribeParticleSize = store.subscribe((state, prevState) => {
             if (state.particleSize !== prevState.particleSize) {
                 particleRenderer.setSize(state.particleSize);
             }
@@ -274,14 +275,14 @@ export default function Canvas() {
             });
             particleRenderer.setColors(colors);
         };
-        const unsubscribeColors = useSettingsStore.subscribe((state, prevState) => {
+        const unsubscribeColors = store.subscribe((state, prevState) => {
             if (state.colors !== prevState.colors) {
                 applyColors(state.colors);
             }
         });
         // Настройки визуализации: bloom/damp/прозрачность — живое обновление,
         // параметры частиц — пересоздание частиц без перестроения траекторий
-        const unsubscribeVisualSettings = useSettingsStore.subscribe((state, prevState) => {
+        const unsubscribeVisualSettings = store.subscribe((state, prevState) => {
             if (state.visualSettings === prevState.visualSettings) {
                 return;
             }
@@ -308,7 +309,7 @@ export default function Canvas() {
         function animate() {
             animationId = requestAnimationFrame(animate);
 
-            const state = useSettingsStore.getState();
+            const state = store.getState();
             particleRenderer.update(trajectories, state.animationSpeed);
 
             controls.update();
@@ -366,7 +367,7 @@ export default function Canvas() {
             renderer.dispose();
             container.removeChild(renderer.domElement);
         };
-    }, []);
+    }, [store]);
 
     return <div ref={containerRef} id="canvas-container"></div>;
 }

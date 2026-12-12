@@ -1,14 +1,21 @@
 import { useMemo, useState } from "react";
+import { useStore } from "zustand";
 import katex from "katex";
 import "katex/dist/katex.min.css";
-import { getSystemConfig } from "./attractors";
-import { useSettingsStore } from "./store";
+import type { SettingsStore } from "./store";
 
-export default function InfoPanel() {
+export interface InfoPanelProps {
+    store: SettingsStore;
+}
+
+export default function InfoPanel({ store }: InfoPanelProps) {
     const [open, setOpen] = useState(false);
-    const system = useSettingsStore((state) => state.system);
-    const config = getSystemConfig(system);
-    const equations = config?.info.equations;
+    const meta = useStore(store, (state) =>
+        state.registry.find((m) => m.name === state.system)
+    );
+    const info = meta?.info;
+    const parameters = meta?.parameters ?? [];
+    const equations = info?.equations;
 
     const renderedEquations = useMemo(() => {
         if (!equations) {
@@ -20,11 +27,9 @@ export default function InfoPanel() {
         });
     }, [equations]);
 
-    if (!config) {
+    if (!info) {
         return null;
     }
-
-    const { info, parameters } = config;
 
     return (
       <div className={`info-widget${open ? " open" : ""}`}>
@@ -32,7 +37,7 @@ export default function InfoPanel() {
           type="button"
           className="info-trigger"
           onClick={() => setOpen(true)}
-          aria-label="Открыть справку об аттракторе"
+          aria-label="Открыть справку"
           aria-expanded={open}
         >
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">

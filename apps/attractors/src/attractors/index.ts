@@ -1,9 +1,10 @@
-import { df, SystemParameters, System, ParameterDescriptor } from "../types";
+import type { SystemMeta, SystemParameters, Trajectory, c3d } from "@taco/vis-commons";
+import { rk4 } from "@taco/vis-commons";
+import type { System } from "./types";
 import { registerRossler } from "./Rossler";
 import { registerLorenz } from "./Lorenz";
 import { registerThomas } from "./Thomas";
 import { registerChen } from "./Chen";
-export { rk4 } from "./RungeKutta";
 
 const modules: System[] = [];
 
@@ -12,24 +13,54 @@ registerLorenz(modules);
 registerThomas(modules);
 registerChen(modules);
 
+const LABELS: Record<string, string> = {
+    lorenz: "Лоренц (хаос)",
+    rossler: "Рёсслер",
+    thomas: "Томас",
+    chen: "Чен",
+};
+
 export function getSystemConfig(name: string): System | undefined {
   return modules.find((m) => m.name === name);
 }
 
-export function getSystem(name: string): df {
-  return getSystemConfig(name)?.derivative as df;
-}
-
-export function getParameterDescriptors(name: string): ParameterDescriptor[] {
-  return getSystemConfig(name)?.parameters ?? [];
-}
-
 export function getDefaultParams(name: string): SystemParameters {
   const params: SystemParameters = {};
-  getParameterDescriptors(name).forEach((p) => {
+  getSystemConfig(name)?.parameters.forEach((p) => {
     params[p.key] = p.default;
   });
   return params;
+}
+
+/**
+ * Engine registry: metadata only, no simulation internals.
+ */
+export const registry: SystemMeta[] = modules.map((m) => ({
+    name: m.name,
+    label: LABELS[m.name] ?? m.name,
+    info: m.info,
+    parameters: m.parameters,
+    view: m.view,
+    origin: m.origin,
+}));
+
+/**
+ * Engine entry point: integrates the selected system and returns
+ * raw trajectories (origin shift and colors are applied by the engine).
+ */
+export function simulate(systemName: string, params: SystemParameters): Trajectory[] {
+    const config = getSystemConfig(systemName);
+    if (!config) {
+        return [];
+    }
+    const { derivative, integration, initialConditions } = config;
+    const fullParams = { ...getDefaultParams(systemName), ...params };
+
+    return initialConditions.map((ic: c3d) => ({
+        points: rk4(derivative, ic, [0, integration.timeSpan], integration.dt, fullParams),
+        color: "",
+        initial: ic,
+    }));
 }
 
 export default modules;

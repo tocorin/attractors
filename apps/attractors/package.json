@@ -12,7 +12,8 @@
     "katex": "^0.19.1",
     "react-dom": "^19.2.6",
     "three": "^0.184.0",
-    "zustand": "^5.1.0"
+    "zustand": "^5.1.0",
+    "@taco/vis-commons": "*"
   },
   "devDependencies": {
     "@types/katex": "^0.16.8",
