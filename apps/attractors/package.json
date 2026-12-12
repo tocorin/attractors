@@ -16,7 +16,6 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
-    "@rolldown/binding-linux-x64-gnu": "^1.0.0-rc.17",
     "@types/katex": "^0.16.8",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
@@ -26,5 +25,8 @@
     "typescript": "^6.0.3",
     "vite": "^8.0.10"
   },
-  "private": true
+  "private": true,
+  "optionalDependencies": {
+    "@rolldown/binding-linux-x64-gnu": "1.0.0-rc.17"
+  }
 }
