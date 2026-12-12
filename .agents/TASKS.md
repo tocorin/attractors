@@ -8,3 +8,12 @@
 
 ~~t-21-generic engine in commons~~
 Вынести в packages/commons обобщённый движок визуализации (без знания об аттракторах): типы (c3d, df, Trajectory, ParameterDescriptor, ViewSettings, SystemInfo), rk4, store (фабрика createSettingsStore от реестра систем), стратегии частиц, Canvas (получает store и функцию buildTrajectories через props), Controls и InfoPanel (рендерятся из метаданных реестра), CollapsibleSection, общие стили. Приложение переходит на API commons: реестр систем из метаданных аттракторов + собственная функция интеграции.
+
+~~t-27-add aizawa attractor~~
+Реализовать аттрактор Айзавы: модуль apps/attractors/src/attractors/Aizawa.ts с производной, описанием и уравнениями, параметрами, настройками интегрирования, начальными условиями, origin и view. Зарегистрировать систему в apps/attractors/src/attractors/index.ts и добавить русскую подпись. Подобрать dt и камеру так, чтобы аттрактор был численно стабилен и целиком виден.
+
+t-28-add halvorsen attractor
+Реализовать аттрактор Халворсена: модуль apps/attractors/src/attractors/Halvorsen.ts с производной, описанием и уравнениями, параметром a, настройками интегрирования, начальными условиями, origin и view. Зарегистрировать систему в apps/attractors/src/attractors/index.ts и добавить русскую подпись. Проверить хаотический режим при a = 1.4 и подобрать ракурс камеры.
+
+t-29-add burke-shaw attractor
+Реализовать аттрактор Берка–Шоу: модуль apps/attractors/src/attractors/BurkeShaw.ts с производной, описанием и уравнениями, параметрами s и V, настройками интегрирования, начальными условиями, origin и view. Зарегистрировать систему в apps/attractors/src/attractors/index.ts и добавить русскую подпись. Проверить форму тонкой сложенной ленты и подобрать ракурс камеры.
