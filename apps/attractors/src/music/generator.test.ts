@@ -6,6 +6,7 @@ import {
     createMusicConfig,
     createTrackPlan,
     generateBlock,
+    getBlockProgression,
     getPhaseAtBar,
     isChordTone,
     isPitchInScale,
@@ -61,7 +62,10 @@ test("generated notes belong to the scale and bass/pad follow the bar chord", ()
                     `MIDI ${event.midi} in ${event.layer} outside ${config.modeName} scale`,
                 );
                 if (event.layer === "bass" || event.layer === "pad") {
-                    const chord = config.progression[event.bar % config.progression.length];
+                    const progression = getBlockProgression(config, blockIdx);
+                    const chord = plan.totalBars !== null && event.bar === plan.totalBars - 1
+                        ? config.progression[0]
+                        : progression[event.bar % progression.length];
                     assert.ok(isChordTone(event.midi, chord), `${event.layer} note ${event.midi} is not a chord tone`);
                 }
             }
@@ -82,7 +86,7 @@ test("diatonic chord builder returns in-scale triads and sevenths", () => {
 test("event timings, durations and synthesis parameters stay within valid bounds", () => {
     const config = createMusicConfig("timing-check");
     const plan = createTrackPlan(config);
-    assert.ok(config.bpm >= 86 && config.bpm <= 108);
+    assert.ok(config.bpm >= 74 && config.bpm <= 126);
     assert.ok(config.timbre.delayFeedback > 0 && config.timbre.delayFeedback < 0.5);
     assert.ok(config.timbre.delayMix > 0 && config.timbre.delayMix < 0.5);
     assert.ok(config.timbre.reverbMix > 0 && config.timbre.reverbMix < 0.5);

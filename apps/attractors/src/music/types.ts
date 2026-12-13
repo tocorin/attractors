@@ -43,6 +43,7 @@ export interface MusicConfig {
     modeName: ModeName;
     scale: number[];
     progression: ChordSpec[];
+    altProgression: ChordSpec[];
     leadMotif: MotifNote[];
     leadOctave: number;
     timbre: SynthParams;

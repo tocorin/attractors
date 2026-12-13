@@ -1,4 +1,4 @@
-import { createRng, SeededRng } from "./prng.ts";
+import { createRng, hashSeed, SeededRng } from "./prng.ts";
 import { buildChord, MODES, ROOT_CANDIDATES, scalePitch } from "./theory.ts";
 import type {
     ChordSpec,
@@ -70,6 +70,18 @@ const ARP_SHAPES = [
     [5, 4, 3, 2, 1, 0, 1, 2],
 ];
 
+function buildProgression(
+    rng: SeededRng,
+    rootMidi: number,
+    scale: number[],
+    modeName: ModeName,
+    degrees: number[],
+): ChordSpec[] {
+    return degrees.map((degree, index) =>
+        buildChord(rootMidi, scale, modeName, index === degrees.length - 1 && rng.chance(0.18) ? 0 : degree, rng.chance(0.45)),
+    );
+}
+
 export function createMusicConfig(seed: string): MusicConfig {
     const rng = createRng(seed, "config");
     const bpmRoll = rng.next();
@@ -78,7 +90,20 @@ export function createMusicConfig(seed: string): MusicConfig {
     const modeName = rng.pick<ModeName>(["aeolian", "aeolian", "dorian", "phrygian", "harmonicMinor"]);
     const scale = MODES[modeName].intervals;
     const template = rng.pick(PROGRESSIONS[modeName]);
-    const progression = template.map((degree, index) => buildChord(rootMidi, scale, modeName, index === 3 && rng.chance(0.18) ? 0 : degree, rng.chance(0.45)));
+    const length = rng.int(3, 6);
+    const degrees: number[] = [];
+    for (let i = 0; i < length; i++) {
+        const degree = i < template.length ? template[i] : rng.int(0, 6);
+        degrees.push(degree === degrees[i - 1] ? (degree + 2) % 7 : degree);
+    }
+    const progression = buildProgression(rng, rootMidi, scale, modeName, degrees);
+    const altTemplate = rng.pick(PROGRESSIONS[modeName].filter((t) => t !== template));
+    const altDegrees: number[] = [];
+    for (let i = 0; i < length; i++) {
+        const degree = i < altTemplate.length ? altTemplate[i] : rng.int(0, 6);
+        altDegrees.push(degree === altDegrees[i - 1] ? (degree + 2) % 7 : degree);
+    }
+    const altProgression = buildProgression(rng, rootMidi, scale, modeName, altDegrees);
     const leadMotif = buildLeadMotif(rng);
     const leadOctave = rng.pick([24, 36]);
     return {
@@ -88,6 +113,7 @@ export function createMusicConfig(seed: string): MusicConfig {
         modeName,
         scale,
         progression,
+        altProgression,
         leadMotif,
         leadOctave,
         timbre: {
@@ -107,6 +133,10 @@ export function createMusicConfig(seed: string): MusicConfig {
             stereoWidth: rng.float(0.5, 0.9),
         },
     };
+}
+
+export function getBlockProgression(config: MusicConfig, blockIndex: number): ChordSpec[] {
+    return hashSeed(config.seed, "alt-prog", blockIndex) % 4 === 0 ? config.altProgression : config.progression;
 }
 
 export function createTrackPlan(config: MusicConfig, durationMinutes?: number): TrackPlan {
@@ -232,6 +262,7 @@ export function generateBlock(plan: TrackPlan, blockIndex: number): GeneratedBlo
     const arpShape = rng.pick(ARP_SHAPES);
     const leadVariant = rng.pick(["full", "full", "fragment", "shift", "high"] as const);
     const fxDensity = rng.float(0.25, 0.9);
+    const progression = getBlockProgression(config, blockIndex);
 
     for (let i = 0; i < bars; i++) {
         const bar = startBar + i;
@@ -244,7 +275,7 @@ export function generateBlock(plan: TrackPlan, blockIndex: number): GeneratedBlo
         const kickPattern = barRng.pick(KICK_PATTERNS);
         const hatAccents = barRng.pick(HAT_ACCENT_SHAPES);
         const isBlockEnd = i === bars - 1;
-        const chord = isLastBar ? config.progression[0] : config.progression[bar % config.progression.length];
+        const chord = isLastBar ? config.progression[0] : progression[bar % progression.length];
         const padBase = config.rootMidi + 12;
         const arpNote = (index: number) => foldPitch(padBase + 12 + (chord.tones[arpShape[index % arpShape.length] % 4] - config.rootMidi), 69, 86);
 
@@ -327,7 +358,7 @@ export function generateBlock(plan: TrackPlan, blockIndex: number): GeneratedBlo
 
         if ((phase === "main" && bar % 2 === 0 && rng.chance(0.72)) || (phase === "breakdown" && bar % 2 === 0)) {
             const motif = leadVariant === "fragment" || phase === "breakdown" ? config.leadMotif.slice(0, 3) : config.leadMotif;
-            const transpose = chord.degree - config.progression[0].degree + (leadVariant === "high" ? 2 : 0);
+            const transpose = chord.degree - progression[0].degree + (leadVariant === "high" ? 2 : 0);
             for (const m of motif) {
                 const beat = leadVariant === "shift" ? m.beat + 0.5 : m.beat;
                 if (beat > 3.5) continue;
@@ -341,7 +372,7 @@ export function generateBlock(plan: TrackPlan, blockIndex: number): GeneratedBlo
             const fxCount = rng.chance(0.4) ? 2 : 1;
             const usedBeats = new Set<number>();
             for (let fx = 0; fx < fxCount; fx++) {
-                const shimmerMidi = chord.tones[rng.int(1, 3)] + rng.pick([24, 36]);
+                const shimmerMidi = foldPitch(chord.tones[rng.int(1, 3)] + rng.pick([24, 36]), 79, 90);
                 let fxBeat = rng.pick([0, 1.5, 2]);
                 if (usedBeats.has(fxBeat)) fxBeat = rng.pick([0.5, 1, 2.5, 3]);
                 usedBeats.add(fxBeat);
