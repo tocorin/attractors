@@ -2,7 +2,23 @@ import { createRng, SeededRng } from "./prng.ts";
 import { midiToFrequency } from "./theory.ts";
 import type { DrumKind, MusicConfig, MusicEvent, NoteEvent } from "./types.ts";
 
-const BUS_LEVELS = { pad: 0.34, bass: 0.32, arp: 0.3, drums: 0.5, lead: 0.28, fx: 0.22 };
+export type BusName = "pad" | "bass" | "arp" | "drums" | "lead" | "fx";
+export type EqBand = "low" | "mid" | "high";
+export type MixSettings = Partial<Record<BusName, number>>;
+export type EqSettings = Partial<Record<EqBand, number>>;
+
+const BUS_LEVELS: Record<BusName, number> = { pad: 0.34, bass: 0.32, arp: 0.3, drums: 0.5, lead: 0.28, fx: 0.22 };
+
+const EQ_BANDS: Record<EqBand, { type: BiquadFilterType; frequency: number; q?: number }> = {
+    low: { type: "lowshelf", frequency: 220 },
+    mid: { type: "peaking", frequency: 1000, q: 0.9 },
+    high: { type: "highshelf", frequency: 3400 },
+};
+
+export const BUS_LABELS: Record<BusName, string> = { pad: "Пэд", bass: "Бас", arp: "Арп", drums: "Ударные", lead: "Лид", fx: "FX" };
+export const EQ_LABELS: Record<EqBand, string> = { low: "Низкие", mid: "Середина", high: "Высокие" };
+export const EQ_MIN_DB = -12;
+export const EQ_MAX_DB = 12;
 
 function makeNoiseBuffer(ctx: BaseAudioContext, rng: SeededRng): AudioBuffer {
     const length = Math.floor(ctx.sampleRate * 2);
@@ -34,7 +50,8 @@ export class SynthGraph {
     private readonly rng: SeededRng;
     private readonly masterGain: GainNode;
     private readonly compressor: DynamicsCompressorNode;
-    private readonly buses: Record<keyof typeof BUS_LEVELS, GainNode>;
+    private readonly buses: Record<BusName, GainNode>;
+    private readonly eqFilters: Record<EqBand, BiquadFilterNode>;
     private readonly graphNodes: AudioNode[] = [];
     private readonly noiseBuffer: AudioBuffer;
     private readonly analyser: AnalyserNode;
@@ -43,7 +60,7 @@ export class SynthGraph {
     private readonly isOffline: boolean;
     private disposed = false;
 
-    constructor(ctx: BaseAudioContext, config: MusicConfig, volume = 0.8) {
+    constructor(ctx: BaseAudioContext, config: MusicConfig, volume = 0.8, mix: MixSettings = {}, eq: EqSettings = {}) {
         this.ctx = ctx;
         this.config = config;
         this.isOffline = "startRendering" in ctx;
@@ -52,13 +69,26 @@ export class SynthGraph {
         const t = config.timbre;
 
         this.masterGain = ctx.createGain();
+        let eqInput: AudioNode = this.masterGain;
+        this.eqFilters = {} as Record<EqBand, BiquadFilterNode>;
+        for (const band of Object.keys(EQ_BANDS) as EqBand[]) {
+            const spec = EQ_BANDS[band];
+            const filter = ctx.createBiquadFilter();
+            filter.type = spec.type;
+            filter.frequency.value = spec.frequency;
+            if (spec.q !== undefined) filter.Q.value = spec.q;
+            filter.gain.value = eq[band] ?? 0;
+            eqInput.connect(filter);
+            eqInput = filter;
+            this.eqFilters[band] = filter;
+        }
         this.compressor = ctx.createDynamicsCompressor();
         this.compressor.threshold.value = -14;
         this.compressor.knee.value = 18;
         this.compressor.ratio.value = 4;
         this.compressor.attack.value = 0.008;
         this.compressor.release.value = 0.24;
-        this.masterGain.connect(this.compressor);
+        eqInput.connect(this.compressor);
         this.analyser = ctx.createAnalyser();
         this.analyser.fftSize = 256;
         this.analyser.smoothingTimeConstant = 0.82;
@@ -72,12 +102,12 @@ export class SynthGraph {
         reverbSend.gain.value = 1;
 
         this.buses = {
-            pad: this.makeBus(BUS_LEVELS.pad, 0.35, 0.4, delaySend, reverbSend),
-            bass: this.makeBus(BUS_LEVELS.bass, 0.04, 0.08, delaySend, reverbSend),
-            arp: this.makeBus(BUS_LEVELS.arp, 0.55, 0.34, delaySend, reverbSend),
-            drums: this.makeBus(BUS_LEVELS.drums, 0.14, 0.18, delaySend, reverbSend),
-            lead: this.makeBus(BUS_LEVELS.lead, 0.7, 0.62, delaySend, reverbSend),
-            fx: this.makeBus(BUS_LEVELS.fx, 0.8, 0.85, delaySend, reverbSend),
+            pad: this.makeBus(mix.pad ?? BUS_LEVELS.pad, 0.35, 0.4, delaySend, reverbSend),
+            bass: this.makeBus(mix.bass ?? BUS_LEVELS.bass, 0.04, 0.08, delaySend, reverbSend),
+            arp: this.makeBus(mix.arp ?? BUS_LEVELS.arp, 0.55, 0.34, delaySend, reverbSend),
+            drums: this.makeBus(mix.drums ?? BUS_LEVELS.drums, 0.14, 0.18, delaySend, reverbSend),
+            lead: this.makeBus(mix.lead ?? BUS_LEVELS.lead, 0.7, 0.62, delaySend, reverbSend),
+            fx: this.makeBus(mix.fx ?? BUS_LEVELS.fx, 0.8, 0.85, delaySend, reverbSend),
         };
 
         const delayL = ctx.createDelay(2);
@@ -118,8 +148,20 @@ export class SynthGraph {
         this.noiseBuffer = makeNoiseBuffer(ctx, this.rng.fork("noise"));
         this.graphNodes.push(
             this.masterGain, this.compressor, this.analyser, delaySend, reverbSend, delayL, delayR, panL, panR,
-            feedbackFilter, feedbackGain, wetDelay, convolver, wetReverb,
+            feedbackFilter, feedbackGain, wetDelay, convolver, wetReverb, ...Object.values(this.eqFilters),
         );
+    }
+
+    setBusLevel(bus: BusName, level: number): void {
+        if (this.disposed) return;
+        const clamped = Math.max(0, Math.min(1.5, level));
+        this.buses[bus].gain.setTargetAtTime(clamped, this.ctx.currentTime, 0.02);
+    }
+
+    setEqBand(band: EqBand, db: number): void {
+        if (this.disposed) return;
+        const clamped = Math.max(EQ_MIN_DB, Math.min(EQ_MAX_DB, db));
+        this.eqFilters[band].gain.setTargetAtTime(clamped, this.ctx.currentTime, 0.02);
     }
 
     private makeBus(level: number, delayAmount: number, reverbAmount: number, delaySend: GainNode, reverbSend: GainNode): GainNode {

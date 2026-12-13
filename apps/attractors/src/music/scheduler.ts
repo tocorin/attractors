@@ -1,9 +1,15 @@
 import { createTrackPlan, generateBlock } from "./generator.ts";
 import { SynthGraph } from "./synth.ts";
+import type { EqBand, EqSettings, BusName, MixSettings } from "./synth.ts";
 import type { MusicConfig, TrackPlan } from "./types.ts";
 
 const LOOKAHEAD_SECONDS = 0.32;
 const POLL_INTERVAL_MS = 40;
+
+export interface PlayerSettings {
+    mix: MixSettings;
+    eq: EqSettings;
+}
 
 export interface PlayerCallbacks {
     onEnded?: () => void;
@@ -22,14 +28,14 @@ export class RealtimePlayer {
     private nextBlockIndex = 0;
     private stopped = true;
 
-    async start(config: MusicConfig, volume: number, durationMinutes: number | undefined, callbacks: PlayerCallbacks): Promise<void> {
+    async start(config: MusicConfig, volume: number, durationMinutes: number | undefined, callbacks: PlayerCallbacks, settings?: PlayerSettings): Promise<void> {
         await this.stop();
         this.stopped = false;
         const ctx = new AudioContext();
         this.ctx = ctx;
         try {
             await ctx.resume();
-            this.graph = new SynthGraph(ctx, config, volume);
+            this.graph = new SynthGraph(ctx, config, volume, settings?.mix, settings?.eq);
             this.plan = createTrackPlan(config, durationMinutes);
             this.startTime = ctx.currentTime + 0.12;
             this.nextBlockIndex = 0;
@@ -79,6 +85,14 @@ export class RealtimePlayer {
 
     setVolume(volume: number): void {
         this.graph?.setVolume(volume);
+    }
+
+    setBusLevel(bus: BusName, level: number): void {
+        this.graph?.setBusLevel(bus, level);
+    }
+
+    setEqBand(band: EqBand, db: number): void {
+        this.graph?.setEqBand(band, db);
     }
 
     getSpectrum(): Uint8Array | null {

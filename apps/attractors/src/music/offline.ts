@@ -1,5 +1,6 @@
 import { createTrackPlan, generateBlock } from "./generator.ts";
 import { SynthGraph } from "./synth.ts";
+import type { EqSettings, MixSettings } from "./synth.ts";
 import type { MusicConfig, TrackPlan } from "./types.ts";
 
 const SAMPLE_RATE = 44100;
@@ -15,11 +16,13 @@ export async function renderTrack(
     durationMinutes: number,
     volume: number,
     onProgress: (fraction: number) => void,
+    mix?: MixSettings,
+    eq?: EqSettings,
 ): Promise<RenderResult> {
     const plan = createTrackPlan(config, durationMinutes);
     const duration = (plan.totalDuration ?? 120) + TAIL_SECONDS;
     const offline = new OfflineAudioContext(2, Math.ceil(duration * SAMPLE_RATE), SAMPLE_RATE);
-    const graph = new SynthGraph(offline, config, volume);
+    const graph = new SynthGraph(offline, config, volume, mix, eq);
 
     const blockCount = Math.ceil((plan.totalBars ?? 0) / plan.barsPerBlock);
     for (let i = 0; i < blockCount; i++) {

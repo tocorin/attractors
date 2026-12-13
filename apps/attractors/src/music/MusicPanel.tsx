@@ -6,8 +6,13 @@ import { MODES } from "./theory.ts";
 import { renderTrack } from "./offline.ts";
 import { RealtimePlayer } from "./scheduler.ts";
 import { downloadWav, encodeWav } from "./wav.ts";
+import { BUS_LABELS, EQ_LABELS, EQ_MAX_DB, EQ_MIN_DB } from "./synth.ts";
+import type { BusName, EqBand } from "./synth.ts";
 import type { PlaybackStatus } from "./types.ts";
 import "./music.css";
+
+const BUS_ORDER: BusName[] = ["pad", "bass", "arp", "drums", "lead", "fx"];
+const EQ_ORDER: EqBand[] = ["low", "mid", "high"];
 
 const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 const STATUS_LABELS: Record<PlaybackStatus, string> = {
@@ -31,6 +36,8 @@ export default function MusicPanel() {
     const [mode, setMode] = useState<"infinite" | "finite">("infinite");
     const [durationMinutes, setDurationMinutes] = useState(3);
     const [volume, setVolume] = useState(75);
+    const [mix, setMix] = useState<Record<BusName, number>>({ pad: 100, bass: 100, arp: 100, drums: 100, lead: 100, fx: 100 });
+    const [eq, setEq] = useState<Record<EqBand, number>>({ low: 0, mid: 0, high: 0 });
     const [status, setStatus] = useState<PlaybackStatus>("stopped");
     const [progress, setProgress] = useState(0);
     const [elapsed, setElapsed] = useState(0);
@@ -110,6 +117,10 @@ export default function MusicPanel() {
         }
         if (!playerRef.current) playerRef.current = new RealtimePlayer();
         const config = createMusicConfig(seed.trim() || "voyager-64");
+        const settings = {
+            mix: Object.fromEntries(BUS_ORDER.map((bus) => [bus, mix[bus] / 100])) as Record<BusName, number>,
+            eq: { ...eq },
+        };
         setStatus("playing");
         setErrorText("");
         setElapsed(0);
@@ -124,7 +135,7 @@ export default function MusicPanel() {
                     setStatus("error");
                     setErrorText(error instanceof Error ? error.message : String(error));
                 },
-            });
+            }, settings);
         } catch (error) {
             setStatus("error");
             setErrorText(error instanceof Error ? error.message : String(error));
@@ -144,7 +155,8 @@ export default function MusicPanel() {
         setErrorText("");
         try {
             const config = createMusicConfig(cleanSeed);
-            const { buffer } = await renderTrack(config, durationMinutes, volume / 100, setProgress);
+            const mixSettings = Object.fromEntries(BUS_ORDER.map((bus) => [bus, mix[bus] / 100]));
+            const { buffer } = await renderTrack(config, durationMinutes, volume / 100, setProgress, mixSettings, { ...eq });
             downloadWav(encodeWav(buffer), `attractors-${cleanSeed}-${durationMinutes}min.wav`);
             setStatus("ready");
         } catch (error) {
@@ -261,6 +273,72 @@ export default function MusicPanel() {
                             <span className="value-badge">{volume}%</span>
                         </div>
                     </div>
+
+                    <details className="music-mixer">
+                        <summary>Микшер и эквалайзер</summary>
+                        <div className="music-mixer-body">
+                            <div className="music-mixer-title">Громкость партий</div>
+                            {BUS_ORDER.map((bus) => (
+                                <div className="control-row" key={bus}>
+                                    <label htmlFor={`music-bus-${bus}`}>{BUS_LABELS[bus]}</label>
+                                    <div className="slider-row">
+                                        <input
+                                            id={`music-bus-${bus}`}
+                                            type="range"
+                                            min={0}
+                                            max={150}
+                                            step={1}
+                                            value={mix[bus]}
+                                            onChange={(e) => {
+                                                const next = Number(e.target.value);
+                                                setMix((prev) => ({ ...prev, [bus]: next }));
+                                                playerRef.current?.setBusLevel(bus, next / 100);
+                                            }}
+                                        />
+                                        <span className="value-badge">{mix[bus]}%</span>
+                                    </div>
+                                </div>
+                            ))}
+                            <div className="music-mixer-title">Эквалайзер</div>
+                            {EQ_ORDER.map((band) => (
+                                <div className="control-row" key={band}>
+                                    <label htmlFor={`music-eq-${band}`}>{EQ_LABELS[band]}</label>
+                                    <div className="slider-row">
+                                        <input
+                                            id={`music-eq-${band}`}
+                                            type="range"
+                                            min={EQ_MIN_DB}
+                                            max={EQ_MAX_DB}
+                                            step={1}
+                                            value={eq[band]}
+                                            onChange={(e) => {
+                                                const next = Number(e.target.value);
+                                                setEq((prev) => ({ ...prev, [band]: next }));
+                                                playerRef.current?.setEqBand(band, next);
+                                            }}
+                                        />
+                                        <span className="value-badge">{eq[band] > 0 ? `+${eq[band]}` : eq[band]} дБ</span>
+                                    </div>
+                                </div>
+                            ))}
+                            <button
+                                type="button"
+                                className="music-secondary-btn music-mixer-reset"
+                                onClick={() => {
+                                    const resetMix = { pad: 100, bass: 100, arp: 100, drums: 100, lead: 100, fx: 100 };
+                                    const resetEq = { low: 0, mid: 0, high: 0 };
+                                    setMix(resetMix);
+                                    setEq(resetEq);
+                                    if (playerRef.current) {
+                                        for (const bus of BUS_ORDER) playerRef.current.setBusLevel(bus, 1);
+                                        for (const band of EQ_ORDER) playerRef.current.setEqBand(band, 0);
+                                    }
+                                }}
+                            >
+                                Сбросить
+                            </button>
+                        </div>
+                    </details>
 
                     <div className="music-actions">
                         <button type="button" className="music-primary-btn" disabled={busy} onClick={handlePlayToggle}>
