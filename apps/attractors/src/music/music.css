@@ -252,6 +252,13 @@
     background: #ff6b6b;
 }
 
+#music-panel .music-spectrum {
+    flex: 1;
+    height: 16px;
+    min-width: 40px;
+    margin: 0 10px;
+}
+
 #music-panel .music-elapsed {
     margin-left: auto;
     font-variant-numeric: tabular-nums;

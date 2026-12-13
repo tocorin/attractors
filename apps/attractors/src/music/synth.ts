@@ -37,6 +37,7 @@ export class SynthGraph {
     private readonly buses: Record<keyof typeof BUS_LEVELS, GainNode>;
     private readonly graphNodes: AudioNode[] = [];
     private readonly noiseBuffer: AudioBuffer;
+    private readonly analyser: AnalyserNode;
     private readonly sidechainDips: Array<{ time: number; depth: number }> = [];
     private readonly active = new Set<AudioScheduledSourceNode>();
     private readonly isOffline: boolean;
@@ -58,7 +59,11 @@ export class SynthGraph {
         this.compressor.attack.value = 0.008;
         this.compressor.release.value = 0.24;
         this.masterGain.connect(this.compressor);
-        this.compressor.connect(ctx.destination);
+        this.analyser = ctx.createAnalyser();
+        this.analyser.fftSize = 256;
+        this.analyser.smoothingTimeConstant = 0.82;
+        this.compressor.connect(this.analyser);
+        this.analyser.connect(ctx.destination);
         this.setVolume(volume);
 
         const delaySend = ctx.createGain();
@@ -112,7 +117,7 @@ export class SynthGraph {
 
         this.noiseBuffer = makeNoiseBuffer(ctx, this.rng.fork("noise"));
         this.graphNodes.push(
-            this.masterGain, this.compressor, delaySend, reverbSend, delayL, delayR, panL, panR,
+            this.masterGain, this.compressor, this.analyser, delaySend, reverbSend, delayL, delayR, panL, panR,
             feedbackFilter, feedbackGain, wetDelay, convolver, wetReverb,
         );
     }
@@ -136,6 +141,13 @@ export class SynthGraph {
     setVolume(volume: number): void {
         const clamped = Math.max(0, Math.min(1, volume));
         if (!this.disposed) this.masterGain.gain.setTargetAtTime(1.15 * clamped, this.ctx.currentTime, 0.02);
+    }
+
+    getSpectrum(): Uint8Array | null {
+        if (this.disposed) return null;
+        const data = new Uint8Array(this.analyser.frequencyBinCount);
+        this.analyser.getByteFrequencyData(data);
+        return data;
     }
 
     scheduleEvent(event: MusicEvent, timeOffset: number): void {

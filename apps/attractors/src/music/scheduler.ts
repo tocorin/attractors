@@ -81,6 +81,10 @@ export class RealtimePlayer {
         this.graph?.setVolume(volume);
     }
 
+    getSpectrum(): Uint8Array | null {
+        return this.graph?.getSpectrum() ?? null;
+    }
+
     async stop(): Promise<void> {
         this.stopped = true;
         if (this.timer !== null) window.clearInterval(this.timer);

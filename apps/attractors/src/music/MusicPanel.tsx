@@ -37,6 +37,7 @@ export default function MusicPanel() {
     const [errorText, setErrorText] = useState("");
     const playerRef = useRef<RealtimePlayer | null>(null);
     const renderingRef = useRef(false);
+    const spectrumRef = useRef<HTMLCanvasElement | null>(null);
 
     const previewConfig = useMemo(() => createMusicConfig(seed.trim() || "voyager-64"), [seed]);
     const busy = status === "rendering";
@@ -47,6 +48,50 @@ export default function MusicPanel() {
             if (playerRef.current) void playerRef.current.stop();
         };
     }, []);
+
+    useEffect(() => {
+        if (status !== "playing") return;
+        let raf = 0;
+        const draw = () => {
+            const canvas = spectrumRef.current;
+            const data = playerRef.current?.getSpectrum();
+            if (canvas) {
+                const dpr = window.devicePixelRatio || 1;
+                const width = Math.max(1, Math.floor(canvas.clientWidth * dpr));
+                const height = Math.max(1, Math.floor(canvas.clientHeight * dpr));
+                if (canvas.width !== width || canvas.height !== height) {
+                    canvas.width = width;
+                    canvas.height = height;
+                }
+                const g = canvas.getContext("2d");
+                if (g) {
+                    g.clearRect(0, 0, width, height);
+                    g.strokeStyle = "rgba(99, 230, 164, 0.85)";
+                    g.lineWidth = Math.max(1, dpr);
+                    g.shadowColor = "rgba(99, 230, 164, 0.5)";
+                    g.shadowBlur = 3 * dpr;
+                    const bars = 42;
+                    const mid = height / 2;
+                    const usable = data ? Math.floor(data.length * 0.72) : 0;
+                    for (const mirror of [1, -1]) {
+                        g.beginPath();
+                        for (let i = 0; i <= bars; i++) {
+                            const index = Math.min(usable - 1, Math.floor(Math.pow(i / bars, 1.6) * usable));
+                            const value = data ? data[index] / 255 : 0;
+                            const x = (i / bars) * width;
+                            const y = mid - mirror * Math.max(dpr, value * (mid - dpr));
+                            if (i === 0) g.moveTo(x, y);
+                            else g.lineTo(x, y);
+                        }
+                        g.stroke();
+                    }
+                }
+            }
+            raf = window.requestAnimationFrame(draw);
+        };
+        raf = window.requestAnimationFrame(draw);
+        return () => window.cancelAnimationFrame(raf);
+    }, [status]);
 
     const toggleCollapsed = () => {
         if (animTimerRef.current !== null) window.clearTimeout(animTimerRef.current);
@@ -244,6 +289,7 @@ export default function MusicPanel() {
                     <div className={`music-status music-status-${status}`}>
                         <span className="music-status-dot" aria-hidden="true" />
                         <span>{STATUS_LABELS[status]}</span>
+                        {status === "playing" && <canvas ref={spectrumRef} className="music-spectrum" aria-hidden="true" />}
                         {status === "playing" && <span className="music-elapsed">{formatTime(elapsed)}</span>}
                         {status === "rendering" && <span>{Math.round(progress * 100)}%</span>}
                         {status === "ready" && <span>WAV сохранён</span>}
