@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createMusicConfig } from "./generator.ts";
 import { generateSeedString } from "./prng.ts";
+import { generateCosmicName } from "./names.ts";
 import { MODES } from "./theory.ts";
 import { renderTrack } from "./offline.ts";
 import { RealtimePlayer } from "./scheduler.ts";
@@ -142,6 +143,16 @@ export default function MusicPanel() {
                                 spellCheck={false}
                                 onChange={(e) => setSeed(e.target.value)}
                             />
+                            <button
+                                type="button"
+                                className="music-icon-btn"
+                                disabled={busy}
+                                title="Космическое название"
+                                aria-label="Космическое название"
+                                onClick={() => setSeed(generateCosmicName())}
+                            >
+                                🎲
+                            </button>
                             <button
                                 type="button"
                                 className="music-icon-btn"
