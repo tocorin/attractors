@@ -56,7 +56,7 @@ export default function CollapsibleSection({
           <h4>{title}</h4>
           <span aria-hidden="true">{collapsed ? "▸" : "▾"}</span>
         </div>
-        {!collapsed && children}
+        {!collapsed && <div className="section-body">{children}</div>}
       </section>
     );
 }

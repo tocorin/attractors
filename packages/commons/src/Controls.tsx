@@ -120,8 +120,7 @@ export default function Controls({ store }: ControlsProps) {
 
     return (
       <CollapsibleSection variant="panel" id="controls" title="🎛️ Ручки" ariaLabel="панель">
-            <section>
-              <h4>Система</h4>
+            <CollapsibleSection title="Система" ariaLabel="система">
               <div className="control-row">
                 <label htmlFor="system-select">Система:</label>
                 <select
@@ -152,8 +151,7 @@ export default function Controls({ store }: ControlsProps) {
                   />
                 </div>
               ))}
-              <div className="view-info">
-                <h4>Ракурс (текущий)</h4>
+              <CollapsibleSection title="Ракурс (текущий)" ariaLabel="ракурс" defaultCollapsed>
                 <div className="view-row">
                   <span>target:</span>
                   <code>{formatVec(cameraTarget)}</code>
@@ -178,7 +176,7 @@ export default function Controls({ store }: ControlsProps) {
                 >
                   {copied ? "Скопировано" : "Копировать view"}
                 </button>
-              </div>
+              </CollapsibleSection>
               <div className="control-row">
                 <label htmlFor="system-scale">Масштаб</label>
                 <div className="slider-row">
@@ -202,8 +200,7 @@ export default function Controls({ store }: ControlsProps) {
                   </button>
                 </div>
               </div>
-              <div className="view-info">
-                <h4>Смещение (origin)</h4>
+              <CollapsibleSection title="Смещение (origin)" ariaLabel="смещение" defaultCollapsed>
                 {([0, 1, 2] as const).map((axis) => (
                   <div className="control-row" key={axis}>
                     <label htmlFor={`origin-${axis}`}>{"xyz"[axis]}:</label>
@@ -233,11 +230,10 @@ export default function Controls({ store }: ControlsProps) {
                 >
                   {originCopied ? "Скопировано" : "Копировать origin"}
                 </button>
-              </div>
-            </section>
+              </CollapsibleSection>
+            </CollapsibleSection>
 
-            <section>
-              <h4>Сетки</h4>
+            <CollapsibleSection title="Сетки" ariaLabel="сетки" defaultCollapsed>
               <div className="checkbox-row">
                 {(["xy", "yz", "xz"] as GridPlane[]).map((plane) => (
                   <label key={plane}>
@@ -280,10 +276,9 @@ export default function Controls({ store }: ControlsProps) {
                   <span className="value-badge">{gridStep}</span>
                 </div>
               </div>
-            </section>
+            </CollapsibleSection>
 
-            <section>
-              <h4>Вид</h4>
+            <CollapsibleSection title="Вид" ariaLabel="вид" defaultCollapsed>
               <div className="checkbox-row">
                 <label>
                   <input
@@ -351,10 +346,9 @@ export default function Controls({ store }: ControlsProps) {
                   <span className="value-badge">{particleCount}</span>
                 </div>
               </div>
-            </section>
+            </CollapsibleSection>
 
-            <section>
-              <h4>Автоповорот камеры</h4>
+            <CollapsibleSection title="Автоповорот камеры" ariaLabel="автоповорот камеры" defaultCollapsed>
               <div className="checkbox-row">
                 <label>
                   <input
@@ -392,7 +386,7 @@ export default function Controls({ store }: ControlsProps) {
                   <span className="value-badge">{autoRotateSpeed.toFixed(1)}</span>
                 </div>
               </div>
-            </section>
+            </CollapsibleSection>
 
             <CollapsibleSection title="Детали визуализации" ariaLabel="детали визуализации" defaultCollapsed>
               <div className="control-row">

@@ -117,6 +117,12 @@ body {
     padding-bottom: 2px;
 }
 
+#controls .section-body {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 6px;
+    padding: 6px 8px;
+}
+
 #controls .control-row {
     display: flex;
     flex-direction: column;
@@ -171,13 +177,6 @@ body {
     min-width: 36px;
     text-align: right;
     font-variant-numeric: tabular-nums;
-}
-
-#controls .view-info {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    margin-top: 4px;
 }
 
 #controls .view-row {
