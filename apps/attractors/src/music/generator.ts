@@ -99,7 +99,7 @@ export function createMusicConfig(seed: string): MusicConfig {
             arpDecay: rng.float(0.18, 0.32),
             arpCutoff: rng.float(1500, 2900),
             leadVibrato: rng.float(8, 18),
-            delayBeats: rng.pick([0.75, 0.75, 1]),
+            delayBeats: rng.pick([0.5, 0.75, 0.75, 1, 1.5]),
             delayFeedback: rng.float(0.26, 0.4),
             delayMix: rng.float(0.2, 0.32),
             reverbMix: rng.float(0.24, 0.36),
@@ -231,6 +231,7 @@ export function generateBlock(plan: TrackPlan, blockIndex: number): GeneratedBlo
     const bassCell = rng.pick(BASS_CELLS);
     const arpShape = rng.pick(ARP_SHAPES);
     const leadVariant = rng.pick(["full", "full", "fragment", "shift", "high"] as const);
+    const fxDensity = rng.float(0.25, 0.9);
 
     for (let i = 0; i < bars; i++) {
         const bar = startBar + i;
@@ -336,9 +337,16 @@ export function generateBlock(plan: TrackPlan, blockIndex: number): GeneratedBlo
             }
         }
 
-        if (bar % 4 === 0 && phase !== "outro" && rng.chance(0.75)) {
-            const shimmerMidi = chord.tones[2] + 24;
-            addNote(events, "fx", bar, rng.pick([0, 1.5, 2]), barStart, beatDuration, 2.6, shimmerMidi, 0.26, rng.pick([-0.6, 0.6]), 3200);
+        if (bar % 4 === 0 && phase !== "outro" && rng.chance(fxDensity)) {
+            const fxCount = rng.chance(0.4) ? 2 : 1;
+            const usedBeats = new Set<number>();
+            for (let fx = 0; fx < fxCount; fx++) {
+                const shimmerMidi = chord.tones[rng.int(1, 3)] + rng.pick([24, 36]);
+                let fxBeat = rng.pick([0, 1.5, 2]);
+                if (usedBeats.has(fxBeat)) fxBeat = rng.pick([0.5, 1, 2.5, 3]);
+                usedBeats.add(fxBeat);
+                addNote(events, "fx", bar, fxBeat, barStart, beatDuration, 2.6, shimmerMidi, 0.26, rng.pick([-0.6, 0.6]), 3200);
+            }
         }
     }
 
