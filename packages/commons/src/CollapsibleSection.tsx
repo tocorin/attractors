@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 type CollapsibleSectionProps = {
     title: string;
@@ -18,7 +18,21 @@ export default function CollapsibleSection({
     children,
 }: CollapsibleSectionProps) {
     const [collapsed, setCollapsed] = useState(defaultCollapsed);
-    const toggle = () => setCollapsed((prev) => !prev);
+    const [animating, setAnimating] = useState(false);
+    const animTimerRef = useRef<number | null>(null);
+
+    useEffect(() => {
+        return () => {
+            if (animTimerRef.current !== null) window.clearTimeout(animTimerRef.current);
+        };
+    }, []);
+
+    const toggle = () => {
+        if (animTimerRef.current !== null) window.clearTimeout(animTimerRef.current);
+        setAnimating(true);
+        setCollapsed((prev) => !prev);
+        animTimerRef.current = window.setTimeout(() => setAnimating(false), 300);
+    };
     const label = ariaLabel ?? title;
     const toggleAriaLabel = `${collapsed ? "Развернуть" : "Свернуть"} ${label}`;
 
@@ -38,14 +52,18 @@ export default function CollapsibleSection({
 
     if (variant === "panel") {
         return (
-          <div id={id}>
+          <div id={id} className={`${collapsed ? "collapsed" : ""} ${animating ? "animating" : ""}`.trim()}>
             <div className="panel-header" {...headerProps}>
               <h3>{title}</h3>
               <span className="panel-toggle" aria-hidden="true">
                 {collapsed ? "▸" : "▾"}
               </span>
             </div>
-            {!collapsed && <div className="panel-body">{children}</div>}
+            <div className="panel-body-clip">
+              <div className="panel-body" {...(collapsed ? { inert: true } : {})}>
+                <div className="panel-body-inner">{children}</div>
+              </div>
+            </div>
           </div>
         );
     }
@@ -60,4 +78,3 @@ export default function CollapsibleSection({
       </section>
     );
 }
-

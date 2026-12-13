@@ -41,17 +41,45 @@ body {
     top: 15px;
     left: 15px;
 
-    background: rgba(0,0,0,0.7);
+    background: rgba(0, 0, 0, 0.82);
     color: white;
     width: 340px;
     max-height: calc(100vh - 30px);
     z-index: 100;
 
+    border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 8px;
-    box-shadow: 0 0 10px 0 rgba(0,0,0,0.5);
+    box-shadow: 0 0 10px 0 rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(6px);
 
     display: flex;
     flex-direction: column;
+    overflow: hidden;
+    transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#controls.collapsed {
+    width: 148px;
+}
+
+#controls .panel-body-clip {
+    display: grid;
+    grid-template-rows: 1fr;
+    min-height: 0;
+    overflow: hidden;
+    opacity: 1;
+    visibility: visible;
+    transition: grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+}
+
+#controls.collapsed .panel-body-clip {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    visibility: hidden;
+    transition: grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease, visibility 0s linear 0.28s;
+}
+
+#controls.animating .panel-body {
     overflow: hidden;
 }
 
@@ -62,6 +90,7 @@ body {
     padding: 8px 12px;
     cursor: pointer;
     user-select: none;
+    white-space: nowrap;
 }
 
 #controls .panel-header:focus-visible {
@@ -79,14 +108,21 @@ body {
 }
 
 #controls .panel-body {
+    min-height: 0;
+    width: 338px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    font-size: 13px;
+
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+}
+
+#controls .panel-body-inner {
     display: flex;
     flex-direction: column;
     gap: 12px;
     padding: 0 12px 12px;
-    overflow-y: auto;
-
-    scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
 }
 
 #controls .panel-body::-webkit-scrollbar {
