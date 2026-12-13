@@ -30,6 +30,12 @@ export interface SynthParams {
     stereoWidth: number;
 }
 
+export interface MotifNote {
+    beat: number;
+    degree: number;
+    length: number;
+}
+
 export interface MusicConfig {
     seed: string;
     bpm: number;
@@ -37,6 +43,8 @@ export interface MusicConfig {
     modeName: ModeName;
     scale: number[];
     progression: ChordSpec[];
+    leadMotif: MotifNote[];
+    leadOctave: number;
     timbre: SynthParams;
 }
 
