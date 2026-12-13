@@ -94,20 +94,8 @@
 #music-panel input[type="text"],
 #music-panel select {
     width: 100%;
-    padding: 4px 6px;
-    color: white;
-    background: rgba(255, 255, 255, 0.07);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 4px;
 }
 
-#music-panel select option {
-    background: #15151f;
-    color: white;
-}
-
-#music-panel input:disabled,
-#music-panel select:disabled,
 #music-panel button:disabled {
     opacity: 0.45;
     cursor: not-allowed;

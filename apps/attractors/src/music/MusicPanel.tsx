@@ -195,6 +195,7 @@ export default function MusicPanel() {
                             <input
                                 id="music-seed"
                                 type="text"
+                                className="vis-field"
                                 value={seed}
                                 disabled={busy}
                                 spellCheck={false}
@@ -231,6 +232,7 @@ export default function MusicPanel() {
                             <label htmlFor="music-mode">Режим</label>
                             <select
                                 id="music-mode"
+                                className="vis-field"
                                 value={mode}
                                 disabled={busy}
                                 onChange={(e) => setMode(e.target.value as "infinite" | "finite")}
@@ -243,6 +245,7 @@ export default function MusicPanel() {
                             <label htmlFor="music-duration">Длительность</label>
                             <select
                                 id="music-duration"
+                                className="vis-field"
                                 value={durationMinutes}
                                 disabled={busy}
                                 onChange={(e) => setDurationMinutes(Number(e.target.value))}

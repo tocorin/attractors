@@ -125,6 +125,7 @@ export default function Controls({ store }: ControlsProps) {
               <div className="control-row">
                 <label htmlFor="system-select">Система:</label>
                 <select
+                  className="vis-field"
                   id="system-select"
                   value={system}
                   onChange={(e) => setSystem(e.target.value)}
@@ -139,6 +140,7 @@ export default function Controls({ store }: ControlsProps) {
                   <label htmlFor={`param-${p.key}`}>{p.label}</label>
                   <input
                     type="number"
+                    className="vis-field"
                     id={`param-${p.key}`}
                     value={params[p.key] ?? p.default}
                     step={p.step ?? 0.1}
@@ -207,6 +209,7 @@ export default function Controls({ store }: ControlsProps) {
                     <label htmlFor={`origin-${axis}`}>{"xyz"[axis]}:</label>
                     <input
                       type="number"
+                      className="vis-field"
                       id={`origin-${axis}`}
                       value={origin[axis]}
                       step={0.1}
@@ -365,6 +368,7 @@ export default function Controls({ store }: ControlsProps) {
               <div className="control-row">
                 <label htmlFor="auto-rotate-direction">Направление вращения</label>
                 <select
+                  className="vis-field"
                   id="auto-rotate-direction"
                   value={autoRotateDirection}
                   onChange={(e) => setAutoRotateDirection(e.target.value as AutoRotateDirection)}
@@ -394,6 +398,7 @@ export default function Controls({ store }: ControlsProps) {
               <div className="control-row">
                 <label htmlFor="visual-profile">Профиль визуализации</label>
                 <select
+                  className="vis-field"
                   id="visual-profile"
                   value={visualProfile}
                   onChange={(e) => setVisualProfile(e.target.value as VisualProfile)}
