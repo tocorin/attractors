@@ -42,6 +42,8 @@ export interface MotifNote {
     length: number;
 }
 
+export type MotifCharacter = "flowing" | "sparse" | "staccato";
+
 export interface MusicConfig {
     seed: string;
     bpm: number;
@@ -50,7 +52,7 @@ export interface MusicConfig {
     scale: number[];
     progression: ChordSpec[];
     altProgression: ChordSpec[];
-    leadMotif: MotifNote[];
+    leadMotifs: MotifNote[][];
     leadOctave: number;
     timbre: SynthParams;
 }

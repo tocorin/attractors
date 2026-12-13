@@ -5,6 +5,7 @@ import type {
     DrumEvent,
     GeneratedBlock,
     ModeName,
+    MotifCharacter,
     MotifNote,
     MusicConfig,
     MusicEvent,
@@ -97,6 +98,9 @@ export function createMusicConfig(seed: string): MusicConfig {
         degrees.push(degree === degrees[i - 1] ? (degree + 2) % 7 : degree);
     }
     const progression = buildProgression(rng, rootMidi, scale, modeName, degrees);
+    const firstCharacter = rng.pick<MotifCharacter>(["flowing", "sparse", "staccato"]);
+    const secondCharacter = rng.pick<MotifCharacter>(["flowing", "sparse", "staccato"].filter((c) => c !== firstCharacter) as MotifCharacter[]);
+    const leadMotifs = [buildLeadMotif(rng, firstCharacter), buildLeadMotif(rng, secondCharacter)];
     const altTemplate = rng.pick(PROGRESSIONS[modeName].filter((t) => t !== template));
     const altDegrees: number[] = [];
     for (let i = 0; i < length; i++) {
@@ -104,7 +108,6 @@ export function createMusicConfig(seed: string): MusicConfig {
         altDegrees.push(degree === altDegrees[i - 1] ? (degree + 2) % 7 : degree);
     }
     const altProgression = buildProgression(rng, rootMidi, scale, modeName, altDegrees);
-    const leadMotif = buildLeadMotif(rng);
     const leadOctave = rng.pick([24, 36]);
     return {
         seed,
@@ -114,7 +117,7 @@ export function createMusicConfig(seed: string): MusicConfig {
         scale,
         progression,
         altProgression,
-        leadMotif,
+        leadMotifs,
         leadOctave,
         timbre: {
             padDetune: rng.float(8, 18),
@@ -240,15 +243,21 @@ function foldPitch(midi: number, min: number, max: number): number {
     return result;
 }
 
-function buildLeadMotif(rng: SeededRng): MotifNote[] {
+function buildLeadMotif(rng: SeededRng, character: MotifCharacter): MotifNote[] {
+    const pools: Record<MotifCharacter, { starts: number[]; lengths: number[]; gaps: number[]; count: [number, number] }> = {
+        flowing: { starts: [0, 0.5, 1], lengths: [0.5, 1, 1], gaps: [0.25, 0.5, 0.5, 1], count: [3, 5] },
+        sparse: { starts: [0, 1, 2], lengths: [1.5, 2, 3], gaps: [0.5, 1, 1.5], count: [2, 4] },
+        staccato: { starts: [0.5, 0.75, 1.5, 2.5], lengths: [0.25, 0.5, 0.5], gaps: [0, 0.25, 0.5], count: [4, 6] },
+    };
+    const pool = pools[character];
     const motif: MotifNote[] = [];
-    let beat = rng.pick([0, 0.5, 1]);
+    let beat = rng.pick(pool.starts);
     let degree = rng.pick([0, 2, 4]);
-    const count = rng.int(3, 5);
+    const count = rng.int(pool.count[0], pool.count[1]);
     for (let i = 0; i < count; i++) {
-        const length = i === count - 1 ? rng.pick([1.5, 2]) : rng.pick([0.5, 1, 1]);
+        const length = i === count - 1 ? rng.pick([1.5, 2]) : rng.pick(pool.lengths);
         motif.push({ beat, degree, length });
-        beat += length + rng.pick([0.25, 0.5, 0.5, 1]);
+        beat += length + rng.pick(pool.gaps);
         if (beat > 3.5) break;
         const step = i === count - 2 ? -degree : rng.pick([-2, -1, 1, 2, 1, -1]);
         degree += step;
@@ -273,6 +282,8 @@ export function generateBlock(plan: TrackPlan, blockIndex: number): GeneratedBlo
     }
     const arpSparse = rng.chance(0.3);
     const kickDropFirst = rng.chance(0.15);
+    const blockMotif = rng.pick(config.leadMotifs);
+    const leadEveryBar = rng.chance(0.3);
 
     for (let i = 0; i < bars; i++) {
         const bar = startBar + i;
@@ -376,15 +387,15 @@ export function generateBlock(plan: TrackPlan, blockIndex: number): GeneratedBlo
             addDrum(events, bar, 2, barStart, beatDuration, "snare", 0.42, -0.1);
         }
 
-        if ((phase === "main" && bar % 2 === 0 && rng.chance(0.72)) || (phase === "breakdown" && bar % 2 === 0)) {
-            const motif = leadVariant === "fragment" || phase === "breakdown" ? config.leadMotif.slice(0, 3) : config.leadMotif;
+        if ((phase === "main" && (leadEveryBar || bar % 2 === 0) && rng.chance(0.72)) || (phase === "breakdown" && bar % 2 === 0)) {
+            const motif = leadVariant === "fragment" || phase === "breakdown" ? blockMotif.slice(0, 3) : blockMotif;
             const transpose = chord.degree - progression[0].degree + (leadVariant === "high" ? 2 : 0);
             for (const m of motif) {
                 const beat = leadVariant === "shift" ? m.beat + 0.5 : m.beat;
                 if (beat > 3.5) continue;
                 const midi = foldPitch(scalePitch(config.scale, config.rootMidi + config.leadOctave, m.degree + transpose), 67, 79);
                 if (!isPitchInScale(midi, config.rootMidi, config.scale)) continue;
-                addNote(events, "lead", bar, beat, barStart, beatDuration, m.length * 0.92, midi, 0.5, -0.15, 2200);
+                addNote(events, "lead", bar, beat, barStart, beatDuration, m.length * 0.92, midi, 0.42 + rng.next() * 0.16, -0.15, 2200);
             }
         }
 
