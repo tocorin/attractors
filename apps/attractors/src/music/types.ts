@@ -13,15 +13,21 @@ export interface ChordSpec {
     tones: number[];
 }
 
+export type Waveform = "sawtooth" | "triangle" | "square";
+
 export interface SynthParams {
     padDetune: number;
     padCutoff: number;
     padAttack: number;
+    padWave: Waveform;
     bassCutoff: number;
     bassResonance: number;
     arpDecay: number;
     arpCutoff: number;
+    arpWave: Waveform;
     leadVibrato: number;
+    leadWave: Waveform;
+    sidechain: number;
     delayBeats: number;
     delayFeedback: number;
     delayMix: number;

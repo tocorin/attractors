@@ -37,6 +37,7 @@ export class SynthGraph {
     private readonly buses: Record<keyof typeof BUS_LEVELS, GainNode>;
     private readonly graphNodes: AudioNode[] = [];
     private readonly noiseBuffer: AudioBuffer;
+    private readonly sidechainDips: Array<{ time: number; depth: number }> = [];
     private readonly active = new Set<AudioScheduledSourceNode>();
     private readonly isOffline: boolean;
     private disposed = false;
@@ -141,6 +142,10 @@ export class SynthGraph {
         if (this.disposed) return;
         const when = Math.max(this.ctx.currentTime, timeOffset + event.time);
         if (event.type === "drum") {
+            if (event.kind === "kick" && this.config.timbre.sidechain > 0) {
+                while (this.sidechainDips.length > 0 && this.sidechainDips[0].time < when - 30) this.sidechainDips.shift();
+                this.sidechainDips.push({ time: when, depth: this.config.timbre.sidechain });
+            }
             this.scheduleDrum(event.kind, event.velocity, event.pan, when);
         } else {
             this.scheduleNote(event, when);
@@ -191,7 +196,7 @@ export class SynthGraph {
             amp.gain.setTargetAtTime(0.0001, when + Math.max(attack, dur - 1.1), 0.32);
             const sources = [-t.padDetune, t.padDetune].map((detune) => {
                 const osc = ctx.createOscillator();
-                osc.type = "sawtooth";
+                osc.type = t.padWave;
                 osc.frequency.value = freq;
                 osc.detune.value = detune;
                 osc.connect(filter);
@@ -203,10 +208,20 @@ export class SynthGraph {
             filter.Q.value = t.bassResonance;
             filter.frequency.setValueAtTime(t.bassCutoff * 2.4, when);
             filter.frequency.exponentialRampToValueAtTime(Math.max(80, t.bassCutoff), when + 0.16);
+            const sustain = vel * 0.22;
             amp.gain.setValueAtTime(0.0001, when);
             amp.gain.exponentialRampToValueAtTime(vel * 0.36, when + 0.006);
-            amp.gain.setTargetAtTime(vel * 0.22, when + 0.06, 0.08);
+            amp.gain.setTargetAtTime(sustain, when + 0.06, 0.08);
             amp.gain.setTargetAtTime(0.0001, when + Math.max(0.08, dur - 0.04), 0.018);
+            if (t.sidechain > 0) {
+                const duckTo = sustain * (1 - t.sidechain);
+                for (const dip of this.sidechainDips) {
+                    if (dip.time < when - 0.005 || dip.time > when + dur) continue;
+                    const k = Math.max(when + 0.005, dip.time);
+                    amp.gain.setTargetAtTime(duckTo, k, 0.004);
+                    amp.gain.setTargetAtTime(sustain, k + 0.07, 0.1);
+                }
+            }
             const osc = ctx.createOscillator();
             osc.type = "sawtooth";
             osc.frequency.value = freq;
@@ -230,7 +245,7 @@ export class SynthGraph {
             amp.gain.exponentialRampToValueAtTime(vel * 0.17, when + 0.003);
             amp.gain.exponentialRampToValueAtTime(0.0001, end);
             const osc = ctx.createOscillator();
-            osc.type = "sawtooth";
+            osc.type = t.arpWave;
             osc.frequency.value = freq;
             osc.connect(filter);
             this.buildVoice([filter, amp, panner], [osc], this.buses.arp, when, end + 0.05);
@@ -243,7 +258,7 @@ export class SynthGraph {
             amp.gain.setTargetAtTime(vel * 0.14, when + 0.06, 0.3);
             amp.gain.setTargetAtTime(0.0001, when + Math.max(0.06, dur - 0.06), 0.09);
             const osc = ctx.createOscillator();
-            osc.type = "sawtooth";
+            osc.type = t.leadWave;
             osc.frequency.value = freq;
             const lfo = ctx.createOscillator();
             lfo.frequency.value = 5.1;
