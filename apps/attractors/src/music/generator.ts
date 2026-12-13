@@ -263,6 +263,12 @@ export function generateBlock(plan: TrackPlan, blockIndex: number): GeneratedBlo
     const leadVariant = rng.pick(["full", "full", "fragment", "shift", "high"] as const);
     const fxDensity = rng.float(0.25, 0.9);
     const progression = getBlockProgression(config, blockIndex);
+    const bassDropBars = new Set<number>();
+    if (rng.chance(0.3)) {
+        for (let n = 0; n < rng.int(1, 2); n++) bassDropBars.add(rng.int(1, Math.max(1, bars - 1)));
+    }
+    const arpSparse = rng.chance(0.3);
+    const kickDropFirst = rng.chance(0.15);
 
     for (let i = 0; i < bars; i++) {
         const bar = startBar + i;
@@ -299,21 +305,29 @@ export function generateBlock(plan: TrackPlan, blockIndex: number): GeneratedBlo
                 addNote(events, "arp", bar, step * 0.5, barStart, beatDuration, 0.38, midi, 0.28, Math.sin(step) * 0.3, config.timbre.arpCutoff * 0.7);
             }
         } else if (phase === "build") {
-            for (const step of bassCell) {
-                addNote(events, "bass", bar, step.beat, barStart, beatDuration, step.length, chord.root + (step.offset >= 12 ? 12 : 0), step.beat % 1 === 0 ? 0.85 : 0.65, 0);
+            if (!bassDropBars.has(i)) {
+                for (const step of bassCell) {
+                    addNote(events, "bass", bar, step.beat, barStart, beatDuration, step.length, chord.root + (step.offset >= 12 ? 12 : 0), step.beat % 1 === 0 ? 0.85 : 0.65, 0);
+                }
             }
-            for (let step = 0; step < 16; step += 2) {
-                const midi = arpNote(step / 2);
-                addNote(events, "arp", bar, step * 0.25, barStart, beatDuration, 0.34, midi, 0.34, Math.sin(step * 0.8) * 0.35, config.timbre.arpCutoff * 0.85);
+            if (!(arpSparse && i % 2 === 1)) {
+                for (let step = 0; step < 16; step += 2) {
+                    const midi = arpNote(step / 2);
+                    addNote(events, "arp", bar, step * 0.25, barStart, beatDuration, 0.34, midi, 0.34, Math.sin(step * 0.8) * 0.35, config.timbre.arpCutoff * 0.85);
+                }
             }
         } else if (phase === "main") {
-            for (const step of bassCell) {
-                addNote(events, "bass", bar, step.beat, barStart, beatDuration, step.length, chord.root + (step.offset >= 12 ? 12 : 0), step.beat % 1 === 0 ? 0.92 : 0.7, 0);
+            if (!bassDropBars.has(i)) {
+                for (const step of bassCell) {
+                    addNote(events, "bass", bar, step.beat, barStart, beatDuration, step.length, chord.root + (step.offset >= 12 ? 12 : 0), step.beat % 1 === 0 ? 0.92 : 0.7, 0);
+                }
             }
-            for (let step = 0; step < 16; step++) {
-                if (step === 15 && rng.chance(0.4)) continue;
-                const midi = arpNote(step);
-                addNote(events, "arp", bar, step * 0.25, barStart, beatDuration, 0.2, midi, step % 4 === 0 ? 0.46 : 0.3, Math.sin(step * 0.9) * 0.45 * config.timbre.stereoWidth, config.timbre.arpCutoff);
+            if (!(arpSparse && i % 2 === 1)) {
+                for (let step = 0; step < 16; step++) {
+                    if (step === 15 && rng.chance(0.4)) continue;
+                    const midi = arpNote(step);
+                    addNote(events, "arp", bar, step * 0.25, barStart, beatDuration, 0.2, midi, step % 4 === 0 ? 0.46 : 0.3, Math.sin(step * 0.9) * 0.45 * config.timbre.stereoWidth, config.timbre.arpCutoff);
+                }
             }
         } else if (phase === "breakdown") {
             addNote(events, "bass", bar, 0, barStart, beatDuration, 2.2, chord.root, 0.55, 0);
@@ -328,7 +342,9 @@ export function generateBlock(plan: TrackPlan, blockIndex: number): GeneratedBlo
 
         if (phase === "build" || phase === "main") {
             const kickScale = phase === "main" ? 1 : 0.88;
-            for (const { beat, velocity } of kickPattern) addDrum(events, bar, beat, barStart, beatDuration, "kick", velocity * kickScale);
+            if (!(kickDropFirst && i === 0)) {
+                for (const { beat, velocity } of kickPattern) addDrum(events, bar, beat, barStart, beatDuration, "kick", velocity * kickScale);
+            }
             const snareBeats = phase === "main" ? [1, 3] : bar % 2 === 1 ? [3] : [];
             for (const beat of snareBeats) addDrum(events, bar, beat, barStart, beatDuration, "snare", 0.82);
             if (phase === "main" && !isBlockEnd && barRng.chance(0.35)) {
