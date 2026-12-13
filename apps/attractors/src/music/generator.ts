@@ -26,7 +26,9 @@ const PROGRESSIONS: Record<ModeName, number[][]> = {
 
 const INFINITE_CYCLE: SectionPhase[] = ["main", "main", "breakdown", "build", "main", "main"];
 
-const BASS_CELLS: Array<Array<{ beat: number; offset: number; length: number }>> = [
+type BassStep = { beat: number; offset: number; length: number };
+
+const BASS_CELLS: BassStep[][] = [
     [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5].map((beat, i) => ({ beat, offset: i === 3 || i === 7 ? 12 : 0, length: 0.42 })),
     [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5].map((beat, i) => ({ beat, offset: [0, 0, 12, 0, 0, 7, 0, 12][i], length: 0.42 })),
     [
@@ -46,6 +48,70 @@ const BASS_CELLS: Array<Array<{ beat: number; offset: number; length: number }>>
         { beat: 2.5, offset: 0, length: 0.42 },
         { beat: 2.75, offset: 12, length: 0.2 },
         { beat: 3.5, offset: 0, length: 0.42 },
+    ],
+    [
+        { beat: 0, offset: 0, length: 0.42 },
+        { beat: 0.75, offset: 0, length: 0.42 },
+        { beat: 1.5, offset: 0, length: 0.42 },
+        { beat: 2, offset: 12, length: 0.42 },
+        { beat: 3, offset: 0, length: 0.42 },
+        { beat: 3.75, offset: 12, length: 0.2 },
+    ],
+    [
+        { beat: 0, offset: 0, length: 0.3 },
+        { beat: 0.25, offset: 0, length: 0.3 },
+        { beat: 0.5, offset: 12, length: 0.2 },
+        { beat: 1, offset: 0, length: 0.3 },
+        { beat: 1.25, offset: 0, length: 0.3 },
+        { beat: 1.5, offset: 12, length: 0.2 },
+        { beat: 2, offset: 0, length: 0.3 },
+        { beat: 2.25, offset: 0, length: 0.3 },
+        { beat: 2.5, offset: 12, length: 0.2 },
+        { beat: 3, offset: 0, length: 0.3 },
+        { beat: 3.25, offset: 0, length: 0.3 },
+        { beat: 3.5, offset: 12, length: 0.2 },
+    ],
+    [
+        { beat: 0, offset: 0, length: 0.9 },
+        { beat: 1.25, offset: 12, length: 0.3 },
+        { beat: 2, offset: 0, length: 0.9 },
+        { beat: 3.25, offset: 7, length: 0.55 },
+    ],
+    [
+        { beat: 0.5, offset: 0, length: 0.42 },
+        { beat: 1, offset: 12, length: 0.42 },
+        { beat: 1.5, offset: 0, length: 0.42 },
+        { beat: 2.5, offset: 0, length: 0.42 },
+        { beat: 3, offset: 7, length: 0.42 },
+    ],
+];
+
+const BASS_FILLS: BassStep[][] = [
+    [
+        { beat: 0, offset: 0, length: 0.42 },
+        { beat: 1, offset: 0, length: 0.42 },
+        { beat: 1.75, offset: 12, length: 0.2 },
+        { beat: 2, offset: 0, length: 0.3 },
+        { beat: 2.25, offset: 0, length: 0.3 },
+        { beat: 2.5, offset: 12, length: 0.2 },
+        { beat: 2.75, offset: 0, length: 0.2 },
+        { beat: 3, offset: 12, length: 0.42 },
+    ],
+    [
+        { beat: 0, offset: 0, length: 0.42 },
+        { beat: 0.75, offset: 7, length: 0.42 },
+        { beat: 1.5, offset: 0, length: 0.42 },
+        { beat: 2, offset: 0, length: 0.42 },
+        { beat: 3, offset: 12, length: 0.42 },
+        { beat: 3.75, offset: 12, length: 0.2 },
+    ],
+    [
+        { beat: 0, offset: 0, length: 0.42 },
+        { beat: 1, offset: 0, length: 0.42 },
+        { beat: 1.5, offset: 12, length: 0.2 },
+        { beat: 1.75, offset: 12, length: 0.2 },
+        { beat: 2, offset: 0, length: 0.42 },
+        { beat: 3, offset: 7, length: 0.6 },
     ],
 ];
 
@@ -272,6 +338,8 @@ export function generateBlock(plan: TrackPlan, blockIndex: number): GeneratedBlo
     const rng = createRng(config.seed, "block", blockIndex);
     const events: MusicEvent[] = [];
     const bassCell = rng.pick(BASS_CELLS);
+    const bassFill = rng.pick(BASS_FILLS);
+    const bassArticulation = rng.pick([0.62, 1, 1, 1.35]);
     const arpShape = rng.pick(ARP_SHAPES);
     const leadVariant = rng.pick(["full", "full", "fragment", "shift", "high"] as const);
     const fxDensity = rng.float(0.25, 0.9);
@@ -321,8 +389,9 @@ export function generateBlock(plan: TrackPlan, blockIndex: number): GeneratedBlo
             }
         } else if (phase === "build") {
             if (!bassDropBars.has(i)) {
-                for (const step of bassCell) {
-                    addNote(events, "bass", bar, step.beat, barStart, beatDuration, step.length, chord.root + (step.offset >= 12 ? 12 : 0), step.beat % 1 === 0 ? 0.85 : 0.65, 0);
+                const bassSteps = isBlockEnd && barRng.chance(0.6) ? bassFill : bassCell;
+                for (const step of bassSteps) {
+                    addNote(events, "bass", bar, step.beat, barStart, beatDuration, step.length * bassArticulation, chord.root + (step.offset >= 12 ? 12 : 0), step.beat % 1 === 0 ? 0.85 : 0.65, 0);
                 }
             }
             if (!(arpSparse && i % 2 === 1)) {
@@ -333,8 +402,9 @@ export function generateBlock(plan: TrackPlan, blockIndex: number): GeneratedBlo
             }
         } else if (phase === "main") {
             if (!bassDropBars.has(i)) {
-                for (const step of bassCell) {
-                    addNote(events, "bass", bar, step.beat, barStart, beatDuration, step.length, chord.root + (step.offset >= 12 ? 12 : 0), step.beat % 1 === 0 ? 0.92 : 0.7, 0);
+                const bassSteps = isBlockEnd && barRng.chance(0.6) ? bassFill : bassCell;
+                for (const step of bassSteps) {
+                    addNote(events, "bass", bar, step.beat, barStart, beatDuration, step.length * bassArticulation, chord.root + (step.offset >= 12 ? 12 : 0), step.beat % 1 === 0 ? 0.92 : 0.7, 0);
                 }
             }
             if (!(arpSparse && i % 2 === 1)) {
