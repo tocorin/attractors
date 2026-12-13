@@ -2,7 +2,7 @@ import { createRng, SeededRng } from "./prng.ts";
 import { midiToFrequency } from "./theory.ts";
 import type { DrumKind, MusicConfig, MusicEvent, NoteEvent } from "./types.ts";
 
-const BUS_LEVELS = { pad: 0.34, bass: 0.44, arp: 0.3, drums: 0.5, lead: 0.28, fx: 0.22 };
+const BUS_LEVELS = { pad: 0.34, bass: 0.32, arp: 0.3, drums: 0.5, lead: 0.28, fx: 0.22 };
 
 function makeNoiseBuffer(ctx: BaseAudioContext, rng: SeededRng): AudioBuffer {
     const length = Math.floor(ctx.sampleRate * 2);
@@ -220,9 +220,9 @@ export class SynthGraph {
             filter.Q.value = t.bassResonance;
             filter.frequency.setValueAtTime(t.bassCutoff * 2.4, when);
             filter.frequency.exponentialRampToValueAtTime(Math.max(80, t.bassCutoff), when + 0.16);
-            const sustain = vel * 0.22;
+            const sustain = vel * 0.18;
             amp.gain.setValueAtTime(0.0001, when);
-            amp.gain.exponentialRampToValueAtTime(vel * 0.36, when + 0.006);
+            amp.gain.exponentialRampToValueAtTime(vel * 0.32, when + 0.006);
             amp.gain.setTargetAtTime(sustain, when + 0.06, 0.08);
             amp.gain.setTargetAtTime(0.0001, when + Math.max(0.08, dur - 0.04), 0.018);
             if (t.sidechain > 0) {
@@ -241,7 +241,7 @@ export class SynthGraph {
             sub.type = "sine";
             sub.frequency.value = freq;
             const subGain = ctx.createGain();
-            subGain.gain.value = 0.55;
+            subGain.gain.value = 0.38;
             osc.connect(filter);
             sub.connect(subGain);
             subGain.connect(filter);
