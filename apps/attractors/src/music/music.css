@@ -222,9 +222,22 @@
     background: rgba(255, 255, 255, 0.4);
 }
 
+@keyframes music-dot-pulse {
+    0%, 100% {
+        transform: scale(1);
+        opacity: 1;
+        box-shadow: 0 0 6px rgba(99, 230, 164, 0.6);
+    }
+    50% {
+        transform: scale(0.75);
+        opacity: 0.55;
+        box-shadow: 0 0 2px rgba(99, 230, 164, 0.25);
+    }
+}
+
 #music-panel .music-status-playing .music-status-dot {
     background: #63e6a4;
-    box-shadow: 0 0 6px rgba(99, 230, 164, 0.6);
+    animation: music-dot-pulse 1.1s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
 
 #music-panel .music-status-rendering .music-status-dot {
