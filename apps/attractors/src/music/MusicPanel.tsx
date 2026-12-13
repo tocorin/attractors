@@ -24,6 +24,8 @@ function formatTime(seconds: number): string {
 
 export default function MusicPanel() {
     const [collapsed, setCollapsed] = useState(false);
+    const [animating, setAnimating] = useState(false);
+    const animTimerRef = useRef<number | null>(null);
     const [seed, setSeed] = useState("voyager-64");
     const [mode, setMode] = useState<"infinite" | "finite">("infinite");
     const [durationMinutes, setDurationMinutes] = useState(3);
@@ -40,9 +42,17 @@ export default function MusicPanel() {
 
     useEffect(() => {
         return () => {
+            if (animTimerRef.current !== null) window.clearTimeout(animTimerRef.current);
             if (playerRef.current) void playerRef.current.stop();
         };
     }, []);
+
+    const toggleCollapsed = () => {
+        if (animTimerRef.current !== null) window.clearTimeout(animTimerRef.current);
+        setAnimating(true);
+        setCollapsed((prev) => !prev);
+        animTimerRef.current = window.setTimeout(() => setAnimating(false), 300);
+    };
 
     const handlePlayToggle = async () => {
         if (busy || renderingRef.current) return;
@@ -100,25 +110,27 @@ export default function MusicPanel() {
     };
 
     return (
-        <div id="music-panel" className={collapsed ? "collapsed" : ""}>
+        <div id="music-panel" className={`${collapsed ? "collapsed" : ""} ${animating ? "animating" : ""}`.trim()}>
             <div
                 className="music-header"
                 role="button"
                 tabIndex={0}
                 aria-expanded={!collapsed}
-                onClick={() => setCollapsed((prev) => !prev)}
+                aria-label={collapsed ? "Развернуть панель музыки" : "Свернуть панель музыки"}
+                onClick={toggleCollapsed}
                 onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === " ") {
                         e.preventDefault();
-                        setCollapsed((prev) => !prev);
+                        toggleCollapsed();
                     }
                 }}
             >
                 <h3>🎺 Музыка</h3>
                 <span className="music-toggle" aria-hidden="true">{collapsed ? "▸" : "▾"}</span>
             </div>
-            {!collapsed && (
-                <div className="music-body">
+            <div className="music-body-clip" aria-hidden={collapsed}>
+                <div className="music-body" inert={collapsed}>
+                    <div className="music-body-inner">
                     <div className="control-row">
                         <label htmlFor="music-seed">Сид</label>
                         <div className="music-seed-row">
@@ -226,8 +238,9 @@ export default function MusicPanel() {
                         {status === "ready" && <span>WAV сохранён</span>}
                     </div>
                     {status === "error" && errorText && <div className="music-error">{errorText}</div>}
+                    </div>
                 </div>
-            )}
+            </div>
         </div>
     );
 }
