@@ -35,6 +35,30 @@ const BASS_CELLS: Array<Array<{ beat: number; offset: number; length: number }>>
         { beat: 2.75, offset: 7, length: 0.6 },
         { beat: 3.5, offset: 12, length: 0.42 },
     ],
+    [
+        { beat: 0, offset: 0, length: 0.42 },
+        { beat: 0.5, offset: 0, length: 0.42 },
+        { beat: 0.75, offset: 12, length: 0.2 },
+        { beat: 1.5, offset: 0, length: 0.42 },
+        { beat: 2, offset: 7, length: 0.42 },
+        { beat: 2.5, offset: 0, length: 0.42 },
+        { beat: 2.75, offset: 12, length: 0.2 },
+        { beat: 3.5, offset: 0, length: 0.42 },
+    ],
+];
+
+const KICK_PATTERNS: Array<Array<{ beat: number; velocity: number }>> = [
+    [0, 1, 2, 3].map((beat) => ({ beat, velocity: 1 })),
+    [{ beat: 0, velocity: 1 }, { beat: 1, velocity: 0.9 }, { beat: 2.5, velocity: 0.95 }, { beat: 3, velocity: 1 }],
+    [{ beat: 0, velocity: 1 }, { beat: 0.75, velocity: 0.7 }, { beat: 2, velocity: 1 }, { beat: 3.5, velocity: 0.8 }],
+    [{ beat: 0, velocity: 1 }, { beat: 1, velocity: 0.85 }, { beat: 2, velocity: 0.85 }, { beat: 2.75, velocity: 0.9 }, { beat: 3, velocity: 1 }],
+    [{ beat: 0, velocity: 1 }, { beat: 2, velocity: 0.95 }],
+];
+
+const HAT_ACCENT_SHAPES = [
+    [1, 0.7, 0.85, 0.7, 1, 0.7, 0.85, 0.75],
+    [1, 0.55, 0.9, 0.65, 0.8, 0.55, 1, 0.7],
+    [1, 0.6, 0.8, 0.6, 1, 0.5, 0.85, 0.6],
 ];
 
 const ARP_SHAPES = [
@@ -47,7 +71,8 @@ const ARP_SHAPES = [
 
 export function createMusicConfig(seed: string): MusicConfig {
     const rng = createRng(seed, "config");
-    const bpm = rng.int(86, 108);
+    const bpmRoll = rng.next();
+    const bpm = bpmRoll < 0.3 ? rng.int(74, 86) : bpmRoll < 0.8 ? rng.int(88, 110) : rng.int(112, 126);
     const rootMidi = rng.pick(ROOT_CANDIDATES);
     const modeName = rng.pick<ModeName>(["aeolian", "aeolian", "dorian", "phrygian", "harmonicMinor"]);
     const scale = MODES[modeName].intervals;
@@ -200,8 +225,6 @@ export function generateBlock(plan: TrackPlan, blockIndex: number): GeneratedBlo
     const events: MusicEvent[] = [];
     const bassCell = rng.pick(BASS_CELLS);
     const arpShape = rng.pick(ARP_SHAPES);
-    const hatCell = rng.int(0, 2);
-    const openHatEveryBar = rng.chance(0.72);
     const leadMotif = buildLeadMotif(rng, config.progression[0], config.rootMidi, config.scale);
     const leadOctave = rng.pick([24, 36]);
 
@@ -211,6 +234,11 @@ export function generateBlock(plan: TrackPlan, blockIndex: number): GeneratedBlo
         const intensity = getPhaseIntensity(phase, bar, totalBars);
         const barStart = bar * barDuration;
         const isLastBar = totalBars !== null && bar === totalBars - 1;
+        const barRng = rng.fork("rhythm", bar);
+        const hatCell = barRng.int(0, 2);
+        const kickPattern = barRng.pick(KICK_PATTERNS);
+        const hatAccents = barRng.pick(HAT_ACCENT_SHAPES);
+        const isBlockEnd = i === bars - 1;
         const chord = isLastBar ? config.progression[0] : config.progression[bar % config.progression.length];
         const padBase = config.rootMidi + 12;
         const arpNote = (index: number) => foldPitch(padBase + 12 + (chord.tones[arpShape[index % arpShape.length] % 4] - config.rootMidi), 69, 86);
@@ -263,16 +291,25 @@ export function generateBlock(plan: TrackPlan, blockIndex: number): GeneratedBlo
         }
 
         if (phase === "build" || phase === "main") {
-            for (const beat of [0, 1, 2, 3]) addDrum(events, bar, beat, barStart, beatDuration, "kick", phase === "main" ? 1 : 0.88);
+            const kickScale = phase === "main" ? 1 : 0.88;
+            for (const { beat, velocity } of kickPattern) addDrum(events, bar, beat, barStart, beatDuration, "kick", velocity * kickScale);
             const snareBeats = phase === "main" ? [1, 3] : bar % 2 === 1 ? [3] : [];
             for (const beat of snareBeats) addDrum(events, bar, beat, barStart, beatDuration, "snare", 0.82);
+            if (phase === "main" && !isBlockEnd && barRng.chance(0.35)) {
+                for (const beat of [1.25, 3.25]) addDrum(events, bar, beat, barStart, beatDuration, "snare", 0.3, 0.08);
+            }
+            if (phase === "main" && isBlockEnd) {
+                for (const [beat, velocity] of [[3, 0.55], [3.25, 0.68], [3.5, 0.78], [3.75, 0.88]] as Array<[number, number]>) {
+                    addDrum(events, bar, beat, barStart, beatDuration, "snare", velocity, 0.1);
+                }
+            }
             for (let step = 0; step < 8; step++) {
                 const beat = step * 0.5;
                 if (hatCell === 2 && step % 2 === 0) continue;
-                addDrum(events, bar, beat, barStart, beatDuration, "hatClosed", step % 2 === 0 ? 0.42 : 0.28, 0.18);
+                addDrum(events, bar, beat, barStart, beatDuration, "hatClosed", (step % 2 === 0 ? 0.42 : 0.28) * hatAccents[step], 0.18);
             }
-            if (hatCell === 1) addDrum(events, bar, 3.75, barStart, beatDuration, "hatClosed", 0.3, 0.18);
-            if (phase === "main" && (openHatEveryBar || bar % 2 === 1)) {
+            if (hatCell === 1) addDrum(events, bar, 3.75, barStart, beatDuration, "hatClosed", 0.3 * hatAccents[7], 0.18);
+            if (phase === "main" && (barRng.chance(0.72) || bar % 2 === 1)) {
                 for (const beat of [0.5, 1.5, 2.5, 3.5]) addDrum(events, bar, beat, barStart, beatDuration, "hatOpen", 0.38, 0.25);
             }
             if (phase === "main" && rng.chance(0.5)) {
